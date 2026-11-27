@@ -1,7 +1,6 @@
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import embeddingsData from "@/data/embeddings.json";
-import { PORTFOLIO } from "@/data/portfolio";
 
 interface EmbeddedChunk {
   id: string;
@@ -27,6 +26,82 @@ Verified Profile Facts:
 - Education: B.Tech Computer Science (AI specialization) from Gurugram University (2020-2024); Diploma in Robotics & Automation from Shri Vishwakarma Skill University (2019-2020).
 - Contact: deepakdeepak01533@gmail.com | linkedin.com/in/deepak-kumar-thakur`;
 
+const KEYWORD_RULES: Array<{ id: string; keywords: Record<string, number> }> = [
+  {
+    id: "mcp",
+    keywords: { mcp: 6, "model context": 6, protocol: 3, scratch: 3, agent: 2 },
+  },
+  {
+    id: "email-ai",
+    keywords: {
+      email: 5, shift: 5, locum: 5, medical: 4, hospital: 4, ats: 5,
+      langchain: 5, langchain4j: 6, "90": 6, accuracy: 6, eval: 5, monitoring: 4,
+    },
+  },
+  {
+    id: "pdf-middleware",
+    keywords: { pdf: 6, visualforce: 5, vf: 4, lwc: 4, middleware: 4, scenario: 4 },
+  },
+  {
+    id: "backend",
+    keywords: { backend: 5, java: 5, spring: 5, python: 4, distributed: 4, api: 3 },
+  },
+  {
+    id: "trainee-salesforce",
+    keywords: { trainee: 6, "6 months": 6, apex: 5, triggers: 5, flows: 5, salesforce: 4 },
+  },
+  {
+    id: "certifications",
+    keywords: { cert: 5, certification: 6, certifications: 6, agentforce: 5, claude: 5, tableau: 4, accenture: 4 },
+  },
+  {
+    id: "education",
+    keywords: { education: 6, degree: 5, btech: 5, college: 5, university: 5, study: 5, robotics: 5, diploma: 5 },
+  },
+  {
+    id: "github",
+    keywords: { github: 6, repo: 5, repos: 5, "open source": 5, dsa: 4, networking: 4 },
+  },
+  {
+    id: "skills",
+    keywords: { skill: 5, skills: 5, stack: 5, tech: 4, technologies: 4, frameworks: 4 },
+  },
+  {
+    id: "contact",
+    keywords: { contact: 6, reach: 5, hire: 5, linkedin: 5, gmail: 5, email: 3 },
+  },
+  {
+    id: "overview",
+    keywords: { hi: 3, hello: 3, hey: 3, deepak: 3, who: 3, experience: 3, summary: 4, wakencode: 3 },
+  },
+];
+
+function lexicalRetrieve(query: string): { context: string; topId: string; score: number } {
+  const q = query.toLowerCase();
+  let bestId = "overview";
+  let bestScore = 0;
+
+  for (const rule of KEYWORD_RULES) {
+    let s = 0;
+    for (const [kw, weight] of Object.entries(rule.keywords)) {
+      if (q.includes(kw)) s += weight;
+    }
+    if (s > bestScore) {
+      bestScore = s;
+      bestId = rule.id;
+    }
+  }
+
+  const chunk = CHUNKS.find((c) => c.id === bestId) ?? CHUNKS[CHUNKS.length - 1];
+  const normalizedScore = bestScore > 0 ? Math.min(0.92, 0.45 + bestScore * 0.05) : 0.2;
+
+  return {
+    context: chunk.answer,
+    topId: bestId,
+    score: normalizedScore,
+  };
+}
+
 let extractorPromise: Promise<
   (text: string, opts: { pooling: "mean"; normalize: boolean }) => Promise<{ data: Float32Array }>
 > | null = null;
@@ -34,17 +109,22 @@ let extractorPromise: Promise<
 async function getExtractor() {
   if (!extractorPromise) {
     extractorPromise = (async () => {
-      const { pipeline, env } = await import("@huggingface/transformers");
-      env.cacheDir = process.env.VERCEL
-        ? "/tmp/hf-cache"
-        : path.join(process.cwd(), ".hf-cache");
-      const pipe = await pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2", {
-        dtype: "q8",
-      });
-      return pipe as unknown as (
-        text: string,
-        opts: { pooling: "mean"; normalize: boolean }
-      ) => Promise<{ data: Float32Array }>;
+      try {
+        const { pipeline, env } = await import("@huggingface/transformers");
+        env.cacheDir = process.env.VERCEL
+          ? "/tmp/hf-cache"
+          : path.join(process.cwd(), ".hf-cache");
+        const pipe = await pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2", {
+          dtype: "q8",
+        });
+        return pipe as unknown as (
+          text: string,
+          opts: { pooling: "mean"; normalize: boolean }
+        ) => Promise<{ data: Float32Array }>;
+      } catch (err) {
+        extractorPromise = null;
+        throw err;
+      }
     })();
   }
   return extractorPromise;
@@ -62,6 +142,7 @@ async function retrieveContext(query: string): Promise<{
   context: string;
   topId: string;
   score: number;
+  retriever: "neural" | "lexical";
 }> {
   try {
     const extractor = await getExtractor();
@@ -80,13 +161,10 @@ async function retrieveContext(query: string): Promise<{
         ? `${top.chunk.answer}\n\n${distinctSecond.chunk.answer}`
         : top.chunk.answer;
 
-    return { context, topId: top.chunk.id, score: top.score };
+    return { context, topId: top.chunk.id, score: top.score, retriever: "neural" };
   } catch {
-    return {
-      context: `Deepak Kumar Thakur is an AI & Application Developer at Wakencode Technologies (${PORTFOLIO.email}).`,
-      topId: "fallback",
-      score: 0.4,
-    };
+    const lex = lexicalRetrieve(query);
+    return { ...lex, retriever: "lexical" };
   }
 }
 
@@ -99,10 +177,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Message is required" }, { status: 400 });
     }
 
-    // Step 1: Retrieve relevant portfolio context via local neural embeddings
-    const { context, topId, score } = await retrieveContext(message);
+    const { context, topId, score, retriever } = await retrieveContext(message);
 
-    // Step 2: Generate natural answer with Gemini (free tier) or OpenAI if key is set
     const geminiKey = process.env.GEMINI_API_KEY;
     if (geminiKey) {
       const res = await fetch(
@@ -177,20 +253,19 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Step 3: Zero-key retrieval fallback
     if (score < 0.35) {
       return NextResponse.json({
         reply:
           "I'm currently running in **Local Retrieval Mode** (add `GEMINI_API_KEY` in `.env.local` or Vercel for full conversational AI). " +
           "Ask me about Deepak's **Custom Salesforce MCP, LangChain4j pipeline, backend stack, certifications, or education**!",
-        mode: "rag-retrieval-only",
+        mode: `rag-${retriever}`,
         score: Number(score.toFixed(3)),
       });
     }
 
     return NextResponse.json({
       reply: context,
-      mode: "rag-retrieval-only",
+      mode: `rag-${retriever}`,
       matched: topId,
       score: Number(score.toFixed(3)),
     });

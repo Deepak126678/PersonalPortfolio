@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bot, Send, Sparkles, X } from "lucide-react";
+import { Bot, HelpCircle, Send, Sparkles, X } from "lucide-react";
 
 interface Message {
   role: "user" | "assistant";
@@ -35,6 +35,7 @@ export function AiAssistantModal({ open, onClose }: AiAssistantModalProps) {
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -110,15 +111,43 @@ export function AiAssistantModal({ open, onClose }: AiAssistantModalProps) {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-white"
-            aria-label="Close AI Assistant"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setShowHelp((prev) => !prev)}
+              className={`rounded-lg p-1.5 transition ${
+                showHelp
+                  ? "bg-cyan-500/20 text-cyan-300"
+                  : "text-zinc-400 hover:bg-white/10 hover:text-white"
+              }`}
+              aria-label="How this AI works"
+              title="How this AI works"
+            >
+              <HelpCircle className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-white"
+              aria-label="Close AI Assistant"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
+
+        {showHelp && (
+          <div className="border-b border-cyan-400/20 bg-cyan-500/10 px-4 py-2.5 text-xs leading-relaxed text-cyan-100">
+            <p className="font-semibold text-cyan-300">How Ask Deepak&apos;s AI Works</p>
+            <p className="mt-1 text-zinc-300">
+              1. <span className="font-medium text-white">Semantic Retrieval:</span> Embeds your question with <code className="font-mono text-cyan-200">all-MiniLM-L6-v2</code> and scores cosine similarity against verified portfolio chunks (with a lexical fallback if serverless ONNX is unavailable).
+            </p>
+            <p className="mt-1 text-zinc-300">
+              2. <span className="font-medium text-white">Grounded Answer:</span> Returns the matched portfolio context directly, or synthesizes a conversational reply via Gemini/OpenAI when an API key is connected.
+            </p>
+          </div>
+        )}
 
         {/* Messages */}
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
