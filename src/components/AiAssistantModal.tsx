@@ -89,11 +89,11 @@ export function AiAssistantModal({ open, onClose }: AiAssistantModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-end bg-black/60 p-4 backdrop-blur-sm sm:items-center sm:justify-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="flex h-[540px] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0b0d14] shadow-2xl"
+        className="flex h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-white/15 bg-[#0b0d14] shadow-2xl sm:h-[540px] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -178,13 +178,13 @@ export function AiAssistantModal({ open, onClose }: AiAssistantModalProps) {
         </div>
 
         {/* Suggestions */}
-        <div className="flex flex-wrap gap-1.5 border-t border-white/10 px-4 py-2.5">
+        <div className="flex gap-1.5 overflow-x-auto border-t border-white/10 px-4 py-2.5 sm:flex-wrap">
           {SUGGESTIONS.map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => sendMessage(s)}
-              className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] text-zinc-300 transition hover:border-cyan-400/40 hover:text-cyan-200"
+              className="shrink-0 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] text-zinc-300 transition hover:border-cyan-400/40 hover:text-cyan-200"
             >
               {s}
             </button>
