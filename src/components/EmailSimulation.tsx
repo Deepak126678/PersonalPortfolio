@@ -17,7 +17,7 @@ export function EmailSimulation({ detailed = false }: { detailed?: boolean }) {
         <h2 id={detailed ? "lab-simulation-title" : "hero-simulation-title"}>Inside a system</h2>
         <span className="micro">Simulated workflow</span>
       </div>
-      <SystemDiagram kind="email" active={result ? (result.status === "validated" ? 2 : 1) : -1} />
+      <SystemDiagram kind="email" variant={detailed ? "detail" : "hero"} active={result ? (result.status === "validated" ? 2 : 1) : -1} />
       <div className="simulation-control">
         <label className="micro" htmlFor={detailed ? "lab-example" : "hero-example"}>Example input</label>
         <select id={detailed ? "lab-example" : "hero-example"} value={selected} onChange={(event) => { setSelected(Number(event.target.value)); setResult(null); }}>

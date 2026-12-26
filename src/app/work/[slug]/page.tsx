@@ -29,7 +29,7 @@ export default async function CaseStudyPage({ params }: Props) {
         <p>{study.summary}</p>
       </div>
       <div className="article-architecture">
-        <SystemDiagram kind={study.kind}/>
+        <SystemDiagram kind={study.kind} variant="detail"/>
         <p className="fine-print">Conceptual diagram. Client-specific data and implementation details have been omitted.</p>
       </div>
       <div className="article-body">
