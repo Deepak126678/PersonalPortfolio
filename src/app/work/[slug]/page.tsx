@@ -19,6 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CaseStudyPage({ params }: Props) {
   const study = findCaseStudy((await params).slug);
   if (!study) notFound();
+  const deepDive = study.deepDive;
   const next = caseStudies[(caseStudies.indexOf(study) + 1) % caseStudies.length];
   return (
     <main id="main-content" className="page-width article-page">
@@ -37,15 +38,45 @@ export default async function CaseStudyPage({ params }: Props) {
           <p className="micro">Technology</p>
           <ul>{study.stack.map((tech) => <li key={tech}>{tech}</li>)}</ul>
           <nav aria-label="Case study contents">
-            <a href="#problem">Problem</a><a href="#contribution">My contribution</a><a href="#architecture">Architecture</a><a href="#decisions">Decisions</a><a href="#validation">Validation</a>
+            <a href="#problem">Problem</a><a href="#contribution">My contribution</a><a href="#architecture">Architecture</a>
+            {deepDive?.sections.map((section) => <a key={section.id} href={"#" + section.id}>{section.title}</a>)}
+            {deepDive?.example && <a href="#example">Worked example</a>}
+            <a href="#decisions">Decisions</a><a href="#validation">Validation</a>
+            {deepDive && <a href="#lessons">Takeaways</a>}
+            {deepDive?.references?.length ? <a href="#references">Technical references</a> : null}
           </nav>
         </aside>
         <div className="article-content">
           <section id="problem"><h2>The problem</h2><p>{study.problem}</p></section>
           <section id="contribution"><h2>My contribution</h2><p>{study.contribution}</p></section>
           <section id="architecture"><h2>How the system works</h2><ol className="architecture-list">{study.architecture.map((step) => <li key={step.title}><h3>{step.title}</h3><p>{step.detail}</p></li>)}</ol></section>
+          {deepDive?.sections.map((section) => (
+            <section id={section.id} key={section.id} className="deep-dive-section">
+              <h2>{section.title}</h2>
+              {section.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+              {section.points?.length ? <dl className="detail-list">
+                {section.points.map((point) => <div key={point.title}><dt>{point.title}</dt><dd>{point.detail}</dd></div>)}
+              </dl> : null}
+            </section>
+          ))}
+          {deepDive?.example && (
+            <section id="example" className="case-example">
+              <h2>Worked example</h2>
+              <p>{deepDive.example.description}</p>
+              <div className="example-flow">
+                <div><h3>Incoming request</h3><pre>{deepDive.example.input}</pre></div>
+                <div><h3>Candidate JSON</h3><pre>{deepDive.example.candidate}</pre></div>
+              </div>
+              <div className="example-outcomes">
+                <div className="example-pass"><h3>Valid candidate</h3><p>{deepDive.example.outcome}</p></div>
+                <div className="example-blocked"><h3>Invalid candidate</h3><p>{deepDive.example.blockedOutcome}</p></div>
+              </div>
+            </section>
+          )}
           <section id="decisions"><h2>Engineering decisions</h2>{study.decisions.map((decision) => <div className="decision" key={decision.title}><h3>{decision.title}</h3><p>{decision.detail}</p></div>)}</section>
           <section id="validation"><h2>Validation and scope</h2><p>{study.validation}</p></section>
+          {deepDive && <section id="lessons"><h2>Engineering takeaways</h2><dl className="detail-list">{deepDive.lessons.map((lesson) => <div key={lesson.title}><dt>{lesson.title}</dt><dd>{lesson.detail}</dd></div>)}</dl></section>}
+          {deepDive?.references?.length ? <section id="references"><h2>Technical references</h2><ul className="article-references">{deepDive.references.map((reference) => <li key={reference.url}><a href={reference.url} target="_blank" rel="noreferrer">{reference.title} <ArrowUpRight size={15} aria-hidden="true"/></a></li>)}</ul></section> : null}
           {study.kind === "email" && <Link href="/lab" className="button button-primary">Try the synthetic example <ArrowUpRight size={17} aria-hidden="true"/></Link>}
         </div>
       </div>

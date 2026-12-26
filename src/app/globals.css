@@ -406,3 +406,42 @@ strong { font-weight: 600; }
   .arch-outcomes .arch-unit { position: relative; }
   .arch-outcomes .arch-unit::before { content: ""; position: absolute; height: 1px; width: 6px; background: var(--dark-line); right: 100%; top: 50%; }
 }
+
+/* Long-form engineering notes, worked examples and technical trade-offs. */
+.deep-dive-section > p + p { margin-top: 14px; }
+.detail-list { display: grid; gap: 0; margin: 18px 0 0; border-top: 1px solid var(--line); }
+.detail-list > div { display: grid; grid-template-columns: minmax(130px, .35fr) minmax(0, .65fr); gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.detail-list dt { font: 600 1rem/1.45 var(--sans); color: var(--ink); }
+.detail-list dd { margin: 0; color: #49433b; font-size: .98rem; line-height: 1.65; }
+.example-flow { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin-top: 18px; }
+.example-flow > div { min-width: 0; border: 1px solid var(--line); background: #eee7da; padding: 15px; }
+.example-flow h3, .example-outcomes h3 { font: 600 .84rem/1.4 var(--mono); letter-spacing: 0; margin: 0 0 10px; }
+.example-flow pre { padding: 13px; margin: 0; min-height: 136px; background: #faf5ec; border: 1px solid #d0c3b0; color: #75411f; font: .84rem/1.65 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.example-outcomes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 12px; }
+.example-outcomes > div { padding: 13px; border: 1px solid; }
+.example-outcomes p { font-size: .91rem; line-height: 1.55; }
+.example-pass { border-color: #8fa18a !important; background: #e3eadc; }
+.example-pass h3 { color: #355b3d; }
+.example-blocked { border-color: #c9a38b !important; background: #f7ebe0; }
+.example-blocked h3 { color: var(--accent); }
+@media (max-width: 650px) {
+  .detail-list > div { grid-template-columns: 1fr; gap: 3px; }
+  .example-flow, .example-outcomes { grid-template-columns: 1fr; }
+  .example-flow pre { min-height: auto; }
+}
+
+/* Preserve the same illustration language while separating offline evaluation. */
+.arch-offline { margin-top: 8px; }
+.blueprint-detail .arch-offline { margin-top: 14px; padding: 12px; }
+.blueprint-detail .arch-down small { font-size: .72rem; }
+.article-references { padding: 0; list-style: none; }
+.article-references li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.article-references a { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); text-underline-offset: 3px; }
+@media (min-width: 861px) {
+  .article-aside { max-height: calc(100dvh - 48px); overflow-y: auto; padding-right: 8px; }
+}
+@container (max-width: 480px) {
+  .arch-offline .arch-auth-flow { grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr) 12px minmax(0, 1fr); }
+  .arch-offline .arch-auth-flow b { transform: none; }
+  .arch-offline .arch-auth-flow span { overflow-wrap: anywhere; }
+}

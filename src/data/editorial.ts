@@ -15,6 +15,24 @@ export const profile = {
 
 export type SystemKind = "email" | "mcp" | "document";
 
+export interface CaseStudyDeepDive {
+  sections: Array<{
+    id: string;
+    title: string;
+    paragraphs: string[];
+    points?: Array<{ title: string; detail: string }>;
+  }>;
+  example?: {
+    description: string;
+    input: string;
+    candidate: string;
+    outcome: string;
+    blockedOutcome: string;
+  };
+  lessons: Array<{ title: string; detail: string }>;
+  references?: Array<{ title: string; url: string }>;
+}
+
 export interface CaseStudy {
   slug: string;
   kind: SystemKind;
@@ -27,6 +45,7 @@ export interface CaseStudy {
   decisions: Array<{ title: string; detail: string }>;
   validation: string;
   stack: string[];
+  deepDive?: CaseStudyDeepDive;
 }
 
 export const caseStudies: CaseStudy[] = [
@@ -35,23 +54,98 @@ export const caseStudies: CaseStudy[] = [
     kind: "email",
     category: "Enterprise AI",
     title: "From unstructured emails to structured records",
-    summary: "A closer look at attachment routing, extraction, evaluation and reliable data integration.",
-    problem: "Medical staffing requests arrive by email, often with information scattered across the body and different kinds of attachments. Turning these into consistently structured shifts, vacancies and related CRM records requires more than a single extraction prompt.",
-    contribution: "I collaborated with my manager on the design and implementation of an inbound email automation pipeline. My work included Java middleware, routing attachments by type, integrating Gemini for structured extraction, prompt refinement, Langfuse evaluation and validation before records are written to Salesforce.",
+    summary: "How an ID-based Salesforce integration, a two-service EC2 architecture and evaluation-driven extraction turn medical staffing emails into validated CRM records.",
+    problem: "Medical locum staffing requests arrive in Salesforce by email, often with important details in PDFs, spreadsheets or images rather than the message body. The challenge was to automate the creation of shifts, job vacancies and related records without assuming a consistent input layout. An additional requirement was traceability: when processing stopped, the team needed to know which email failed, where it failed and why.",
+    contribution: "I collaborated with my manager on designing and implementing the inbound email automation pipeline. My work included Java/Spring Boot middleware, Salesforce REST integration, attachment-specific orchestration, Gemini extraction, prompt refinement and Langfuse evaluations against manually verified examples. I also worked on the validation, sanitization and processing-status mechanisms that protect and track CRM record operations.",
     architecture: [
-      { title: "Inbound email", detail: "Salesforce Inbound Email Services receive emails and attachments." },
-      { title: "Attachment routing", detail: "Java/Spring Boot middleware identifies content and routes it to a suitable processing method." },
-      { title: "AI extraction", detail: "Gemini and structured prompts extract candidate fields from the parsed content." },
-      { title: "Validation", detail: "Sanitization and business-rule checks guard the write boundary." },
-      { title: "CRM records", detail: "Validated fields map to shifts, job vacancies and related Salesforce objects." },
+      { title: "Persist the inbound email", detail: "Salesforce Inbound Email Services create an EmailMessage record. A status field tracks its processing lifecycle." },
+      { title: "Send a reference, not the contents", detail: "Salesforce sends a small JSON request containing the EmailMessage ID. The primary Spring Boot service retrieves the message body and associated attachments through Salesforce REST APIs." },
+      { title: "Orchestrate the extraction request", detail: "The primary EC2 service validates the input, identifies the attachment format, selects business-specific prompts and prepares a JSON request to a dedicated LLM service over private-network HTTP." },
+      { title: "Extract with Gemini", detail: "The second EC2 instance handles the Gemini call and returns candidate structured data to the primary service. The primary service sanitizes and validates the result against application requirements." },
+      { title: "Apply business rules and update status", detail: "Accepted values are mapped to Salesforce shifts, vacancies or related records. The source EmailMessage records successful processing or a failure with its error code, message and processing phase." },
     ],
+    deepDive: {
+      sections: [
+        {
+          id: "id-based-ingestion",
+          title: "Why the handoff carries an ID",
+          paragraphs: [
+            "We deliberately did not forward the full contents of an email from Apex to the middleware. Email bodies can be lengthy, attachments can be large, and Base64 encoding adds overhead. Apex callout size and heap limits make a design that pushes every attachment in a single outbound payload more vulnerable to large inputs.",
+            "Instead, the initial request carries the EmailMessage record ID in JSON. The middleware uses that reference to query Salesforce for the message body and attachments through REST APIs. The handoff remains small, and the same record serves as the place to track the outcome of processing.",
+            "This introduces additional API calls and a dependency on successful record retrieval, but separates the initial notification from the transfer of bulky source data. It also avoids treating email delivery and successful extraction as the same event.",
+          ],
+        },
+        {
+          id: "attachment-processing",
+          title: "Format-aware orchestration across two services",
+          paragraphs: [
+            "We separated the primary Java/Spring Boot middleware (built with Maven) from a dedicated LLM-processing service on a second EC2 instance. The primary service owns the Salesforce integration, input checks, attachment routing and business-specific prompt selection. It constructs a structured JSON request for the LLM service; the internal service-to-service call uses HTTP on a private network.",
+            "The prompts are maintained on the primary service. Depending on the source's format and business requirements, it selects the instructions appropriate to the extraction task, rather than relying on a single generic prompt for every document.",
+          ],
+          points: [
+            { title: "Email body", detail: "Retrieve message text alongside its associated attachments so the extraction request can include the relevant source context." },
+            { title: "PDF", detail: "Use the direct PDF document-input route available in our Gemini integration at the time, with instructions specific to the PDF-based staffing request." },
+            { title: "Excel and images", detail: "Prepare attachment data for Base64 transport through the integration, with handling and instructions specific to the document format." },
+            { title: "Dedicated LLM service", detail: "Receive the prepared request, invoke Gemini and return candidate structured data to the primary middleware for subsequent checks." },
+          ],
+        },
+        {
+          id: "eval-testing",
+          title: "Evaluation-driven prompt refinement",
+          paragraphs: [
+            "A plausible-looking JSON response is not a reliable extraction. To establish a reference for testing, we prepared manually verified expected JSON for approximately 100 representative emails, including their content and attachments. Each example paired an actual extraction input with the structured result we expected Gemini to produce.",
+            "I used Langfuse to run evaluations against that dataset. We compared the candidate responses with the verified reference outputs and used LLM-as-a-judge evaluation to help assess extraction quality. Most examples were handled successfully after two or three rounds of refinement; the remaining failures helped identify which instructions needed improvement.",
+          ],
+          points: [
+            { title: "Build a reference dataset", detail: "Manually determine the correct extracted values from representative source emails before testing the prompt." },
+            { title: "Run and compare", detail: "Execute the extraction prompts against the inputs and assess the returned JSON against the expected outputs, including LLM-as-a-judge evaluation." },
+            { title: "Analyze failures", detail: "Separate passing cases from failing cases, inspect the difficult examples and adjust instructions to address the observed extraction errors." },
+            { title: "Check for regressions", detail: "Re-evaluate the revised prompts across the dataset, including examples that previously passed, rather than optimizing only for the failures." },
+          ],
+        },
+        {
+          id: "write-boundary",
+          title: "Validation before a CRM write",
+          paragraphs: [
+            "The LLM service returns candidate data, not a decision about which Salesforce operation to execute. Back in the primary middleware, the extracted fields are sanitized, validated and checked against business requirements before they are mapped to the appropriate CRM records.",
+            "Offline prompt evaluations help improve consistency across examples. Runtime checks are a different control: they protect each individual request even when a prompt has performed well in evaluation. This prevents an apparently structured response from being treated as sufficient evidence that a production record should be written.",
+          ],
+        },
+        {
+          id: "failure-tracking",
+          title: "Record-level failure tracking",
+          paragraphs: [
+            "The EmailMessage record is more than the source of the input. It also provides an operational view of the request. On successful completion, the processing status is updated. When the workflow encounters an error, the implementation records the error code, error message and failing step or phase against that email.",
+            "This makes it possible to investigate whether a problem arose while retrieving the input, processing it through the LLM integration or applying backend rules. The team can locate the affected email and diagnose the failure without having to infer its outcome from the presence or absence of a shift record.",
+          ],
+        },
+      ],
+      example: {
+        description: "A synthetic staffing request using the simplified schema in my public engineering lab. In the real integration, Salesforce sends a reference to the EmailMessage, and the middleware fetches the original data. The example below illustrates the extraction and validation boundary; it is not a client email or the actual Salesforce object schema.",
+        input: "Subject: Staffing request\nDate: 2027-01-12\nShift: Morning\nSpecialty: General medicine",
+        candidate: '{\n  "date": "2027-01-12",\n  "shift": "Morning",\n  "specialty": "General medicine"\n}',
+        outcome: "The candidate has a valid date and allowed shift type. The lab reports readiness for a simulated write. In production, successful processing is recorded against the source EmailMessage.",
+        blockedOutcome: "A missing date or unknown shift type blocks the lab's simulated write. In production, failure information is associated with the email and the phase that encountered the error.",
+      },
+      lessons: [
+        { title: "Keep platform constraints at the boundary", detail: "An ID-based handoff avoids coupling the initiating Apex call to the size of the original documents." },
+        { title: "Build an evaluation loop around difficult cases", detail: "Verified reference examples and regression checks are more useful than judging a prompt by a few convincing responses." },
+        { title: "Make failure a visible outcome", detail: "A traceable source record helps the team understand not only what the automation processed, but what it could not process." },
+      ],
+      references: [
+        { title: "Salesforce Apex governor limits", url: "https://developer.salesforce.com/docs/platform/apex-dev/references/apex-dev/apex-gov-limits.html" },
+        { title: "Langfuse datasets and experiments", url: "https://langfuse.com/docs/evaluation/experiments/datasets" },
+        { title: "Langfuse LLM-as-a-judge evaluation", url: "https://langfuse.com/docs/evaluation/evaluation-methods/llm-as-a-judge" },
+      ],
+    },
     decisions: [
-      { title: "Route by content type", detail: "Different attachment types need different parsing approaches; separating routing from extraction keeps the processing path explicit." },
-      { title: "Treat model output as untrusted", detail: "Structured extraction is not enough. Data must pass field validation, sanitization and business rules before it can affect production records." },
-      { title: "Evaluate prompts rather than assume consistency", detail: "Langfuse evaluation across prompt variants and document samples supports comparison of output quality over time." },
+      { title: "Transfer a reference instead of a large payload", detail: "An extra REST retrieval step gives the middleware responsibility for reading source data and reduces the size of the initial Apex request. It trades additional API calls for a less payload-sensitive handoff." },
+      { title: "Separate orchestration from model execution", detail: "The two-EC2 design makes the primary service responsible for Salesforce and business logic and the LLM service responsible for model calls. The independent service boundary also introduces a network hop and another possible failure point." },
+      { title: "Use targeted prompts rather than one universal instruction", detail: "Format- and business-specific instructions address the variations in source documents, but changes need to be checked against the broader dataset to avoid regressions." },
+      { title: "Keep extraction separate from execution", detail: "Gemini proposes structured values; backend validation and business rules determine whether those values can affect Salesforce." },
     ],
-    validation: "Prompt evaluation, field validation and sanitization were part of the implementation. The examples here are illustrative; no client data, live telemetry or unverified accuracy figures are published.",
-    stack: ["Java", "Spring Boot", "Gemini", "Langfuse", "Salesforce", "REST APIs"],
+    validation: "The implementation combines evaluation against approximately 100 manually verified examples with runtime input and output validation, sanitization and EmailMessage-level status tracking. The workflow automates suitable staffing requests while keeping the model out of the CRM write decision. I do not publish client emails, internal schemas or unverified accuracy and throughput metrics. The public lab is deterministic and performs no external writes.",
+    stack: ["Java", "Spring Boot", "Maven", "AWS EC2", "Gemini", "Langfuse", "Salesforce", "REST APIs"],
   },
   {
     slug: "enterprise-mcp",
