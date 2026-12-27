@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Award } from "lucide-react";
 import { EmailSimulation } from "@/components/EmailSimulation";
 import { SystemDiagram } from "@/components/SystemDiagram";
 import { caseStudies, certifications, learningProjects, profile } from "@/data/editorial";
@@ -13,6 +13,14 @@ export default function Home() {
           <p className="micro hero-kicker">Software Engineer <span>·</span> {profile.location}</p>
           <h1 id="hero-title">Engineering<br/><em>intelligent</em> systems.</h1>
           <p className="hero-intro">{profile.introduction}</p>
+          <a href="#skills" className="hero-credentials">
+            <Award size={30} strokeWidth={1.5} aria-hidden="true" />
+            <span>
+              <strong>{certifications.filter(cert => cert.startsWith("Salesforce")).length} Salesforce certifications</strong>
+              {certifications.find(cert => cert.startsWith("Claude"))}
+            </span>
+            <span aria-hidden="true">↓</span>
+          </a>
           <div className="hero-actions">
             <Link className="button button-primary" href="#projects">Explore my work</Link>
             <Link className="underline-link" href="/lab">Visit the lab <ArrowUpRight size={19} aria-hidden="true"/></Link>

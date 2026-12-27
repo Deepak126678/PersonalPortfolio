@@ -53,7 +53,7 @@ export const PORTFOLIO = {
   role: "AI & Application Developer",
   company: "Wakencode Technologies",
   location: "Gurugram, Haryana, India",
-  email: "deepakdeepak01533@gmail.com",
+  email: "dt4418105@gmail.com",
   linkedin: "https://www.linkedin.com/in/deepak-kumar-thakur",
   github: "https://github.com/Deepak126678",
   avatar: "/images/deepak.jpg",
