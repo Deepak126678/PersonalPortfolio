@@ -1,9 +1,10 @@
+import { Credentials } from "@/components/Credentials";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Award } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { EmailSimulation } from "@/components/EmailSimulation";
 import { SystemDiagram } from "@/components/SystemDiagram";
-import { caseStudies, certifications, learningProjects, profile } from "@/data/editorial";
+import { caseStudies, learningProjects, profile } from "@/data/editorial";
 
 export default function Home() {
   return (
@@ -13,14 +14,7 @@ export default function Home() {
           <p className="micro hero-kicker">Software Engineer <span>·</span> {profile.location}</p>
           <h1 id="hero-title">Engineering<br/><em>intelligent</em> systems.</h1>
           <p className="hero-intro">{profile.introduction}</p>
-          <a href="#skills" className="hero-credentials">
-            <Award size={30} strokeWidth={1.5} aria-hidden="true" />
-            <span>
-              <strong>{certifications.filter(cert => cert.startsWith("Salesforce")).length} Salesforce certifications</strong>
-              {certifications.find(cert => cert.startsWith("Claude"))}
-            </span>
-            <span aria-hidden="true">↓</span>
-          </a>
+          <Credentials />
           <div className="hero-actions">
             <Link className="button button-primary" href="#projects">Explore my work</Link>
             <Link className="underline-link" href="/lab">Visit the lab <ArrowUpRight size={19} aria-hidden="true"/></Link>
@@ -78,14 +72,11 @@ export default function Home() {
             <h3>Experience</h3>
             <div className="timeline-entry"><span className="micro">Jun 2025 — Present</span><h4>Application Developer</h4><p>Wakencode Technologies · Salesforce, backend systems and integration.</p></div>
             <div className="timeline-entry"><span className="micro">Dec 2024 — May 2025</span><h4>Software Trainee</h4><p>Wakencode Technologies · Apex, automation and Lightning Web Components.</p></div>
-            <h3 className="education-title">Education</h3>
+          </div>
+          <div>
+            <h3>Education</h3>
             <p>B.Tech, Computer Science · Gurugram University</p>
             <p>Diploma, Robotics and Automation · Shri Vishwakarma Skill University</p>
-          </div>
-          <div id="skills">
-            <h3>Credentials</h3>
-            <ul className="credentials-list">{certifications.map((cert) => <li key={cert}>{cert}</li>)}</ul>
-            <a href={profile.linkedin + "details/certifications/"} className="underline-link" target="_blank" rel="noreferrer">View credentials on LinkedIn <ArrowUpRight size={16} aria-hidden="true"/></a>
           </div>
         </div>
       </section>
