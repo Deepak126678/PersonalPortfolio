@@ -109,14 +109,11 @@ strong { font-weight: 600; }
 .about-image img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
 .about-details { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 6vw, 90px); border-top: 1px solid var(--line); padding-block-start: 29px; }
 .about-details h3 { font-size: 1.9rem; margin-bottom: 18px; }
-.about-details .education-title { margin-top: 25px; margin-bottom: 12px; }
 .timeline-entry { border-bottom: 1px solid var(--line); padding: 0 0 16px; margin-bottom: 16px; }
 .timeline-entry .micro { color: var(--accent); }
 .timeline-entry h4 { font-size: 1.1rem; margin-block: 6px; }
 .about-details p { font-size: .9rem; color: var(--muted); }
 .about-details > div > p { margin-bottom: 8px; }
-.credentials-list { list-style: none; padding: 0; margin: 0 0 18px; }
-.credentials-list li { border-bottom: 1px solid var(--line); padding-block: 9px; font-size: .9rem; }
 .site-footer { border-top: 1px solid var(--ink); padding-top: 38px; }
 .footer-main { display: grid; grid-template-columns: 1fr auto; gap: 25px; align-items: end; padding-bottom: 35px; }
 .footer-main h2 { font-size: clamp(2.2rem, 4vw, 3.7rem); margin-top: 9px; }
@@ -446,20 +443,24 @@ strong { font-weight: 600; }
   .arch-offline .arch-auth-flow span { overflow-wrap: anywhere; }
 }
 
-.hero-credentials {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: fit-content;
-  margin-top: 20px;
-  padding: 10px 14px;
-  border-left: 2px solid var(--accent);
-  background: #a744220c;
-  color: var(--accent);
-  text-decoration: none;
+#skills { scroll-margin-top: 7rem; margin-top: 24px; }
+.credential-pair { display: flex; flex-wrap: wrap; gap: 10px; max-width: 560px; }
+.credential-pair button {
+  display: flex; align-items: center; gap: 10px; flex: 1 1 200px; padding: 13px 12px;
+  border: 1px solid var(--line); background: #fffaf2; text-align: left;
+  color: var(--muted); font-size: .79rem; line-height: 1.4;
 }
-.hero-credentials:hover, .hero-credentials:focus-visible { background: #a7442218; }
-.hero-credentials svg { flex: none; }
-.hero-credentials span:first-of-type { color: var(--muted); font-size: .875rem; line-height: 1.5; }
-.hero-credentials strong { display: block; color: var(--ink); font-size: 1rem; }
-#skills { scroll-margin-top: 6rem; }
+.credential-pair button:hover, .credential-pair button:focus-visible { border-color: var(--accent); background: white; }
+.credential-pair strong { display: block; font: 600 1.1rem/1.4 var(--serif); color: var(--ink); }
+.credential-pair svg:first-child, .credential-dialog li svg { flex: none; color: var(--accent); }
+.credential-pair button:first-child svg:first-child { color: #176a92; }
+.credential-pair svg:last-child { margin-left: auto; flex: none; }
+.credential-dialog > div { padding: clamp(20px, 4vw, 36px); }
+.credential-close { float: right; padding: 12px; margin: -10px; }
+.credential-dialog h2 { font-size: clamp(1.8rem, 5vw, 2.6rem); margin: 14px 0 22px; }
+.credential-dialog li { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.credential-dialog ul { border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.credential-dialog p:not(.micro) { color: var(--muted); font-size: .9rem; margin-bottom: 16px; }
+.credential-dialog .button { margin: 0 20px 12px 0; }
+.credential-dialog .underline-link { font-size: .86rem; }
+body:has(.credential-dialog[open]) { overflow: hidden; }
