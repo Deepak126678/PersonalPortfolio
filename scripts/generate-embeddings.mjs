@@ -95,7 +95,7 @@ const CHUNKS = [
       "What is his email address LinkedIn profile and location",
     ],
     answer:
-      "You can reach Deepak at **deepakdeepak01533@gmail.com**, connect on **LinkedIn** (linkedin.com/in/deepak-kumar-thakur), or explore his code on **GitHub** (github.com/Deepak126678). He is based in Gurugram, India.",
+      "You can reach Deepak at **dt4418105@gmail.com**, connect on **LinkedIn** (linkedin.com/in/deepak-kumar-thakur), or explore his code on **GitHub** (github.com/Deepak126678). He is based in Gurugram, India.",
   },
   {
     id: "overview",
