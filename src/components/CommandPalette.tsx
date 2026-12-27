@@ -1,156 +1,43 @@
 "use client";
 
-import { useState } from "react";
-import { Bot, Check, Copy, ExternalLink, Search, Terminal, X } from "lucide-react";
-import { PORTFOLIO } from "@/data/portfolio";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowUpRight, Search, X } from "lucide-react";
+import { profile } from "@/data/editorial";
 
-interface CommandPaletteProps {
-  open: boolean;
-  onClose: () => void;
-  onOpenAi: () => void;
-}
+type Props = { open: boolean; onClose: () => void; onOpenAi: () => void };
 
-export function CommandPalette({ open, onClose, onOpenAi }: CommandPaletteProps) {
+const destinations = [
+  { label: "Selected work", href: "/#projects" },
+  { label: "Engineering lab", href: "/lab" },
+  { label: "Notes and experiments", href: "/#notes" },
+  { label: "About and experience", href: "/#about" },
+  { label: "Credentials", href: "/#skills" },
+  { label: "Contact", href: "/#contact" },
+  { label: "LinkedIn", href: profile.linkedin },
+  { label: "GitHub", href: profile.github },
+];
+
+export function CommandPalette({ open, onClose, onOpenAi }: Props) {
+  const ref = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
-  const [copied, setCopied] = useState(false);
-
-  if (!open) return null;
-
-  const actions = [
-    {
-      id: "ask-ai",
-      label: "Ask Deepak's AI Assistant",
-      hint: "Interactive Q&A",
-      icon: Bot,
-      run: () => {
-        onClose();
-        onOpenAi();
-      },
-    },
-    {
-      id: "copy-email",
-      label: `Copy Email (${PORTFOLIO.email})`,
-      hint: copied ? "Copied!" : "Clipboard",
-      icon: copied ? Check : Copy,
-      run: () => {
-        navigator.clipboard.writeText(PORTFOLIO.email);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1800);
-      },
-    },
-    {
-      id: "experience",
-      label: "Jump to Experience (Wakencode Technologies)",
-      hint: "#experience",
-      icon: Terminal,
-      run: () => {
-        onClose();
-        document.getElementById("experience")?.scrollIntoView({ behavior: "smooth" });
-      },
-    },
-    {
-      id: "projects",
-      label: "Jump to AI Systems & Case Studies",
-      hint: "#projects",
-      icon: Terminal,
-      run: () => {
-        onClose();
-        document.getElementById("projects")?.scrollIntoView({ behavior: "smooth" });
-      },
-    },
-    {
-      id: "skills",
-      label: "Jump to Skills, Certifications & Education",
-      hint: "#skills",
-      icon: Terminal,
-      run: () => {
-        onClose();
-        document.getElementById("skills")?.scrollIntoView({ behavior: "smooth" });
-      },
-    },
-    {
-      id: "linkedin",
-      label: "Open LinkedIn Profile",
-      hint: "External",
-      icon: ExternalLink,
-      run: () => {
-        window.open(PORTFOLIO.linkedin, "_blank", "noopener,noreferrer");
-        onClose();
-      },
-    },
-    {
-      id: "github",
-      label: "Open GitHub (Deepak126678)",
-      hint: "External",
-      icon: ExternalLink,
-      run: () => {
-        window.open(PORTFOLIO.github, "_blank", "noopener,noreferrer");
-        onClose();
-      },
-    },
-  ];
-
-  const filtered = actions.filter((a) =>
-    a.label.toLowerCase().includes(query.toLowerCase())
-  );
-
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    else if (!open && dialog.open) dialog.close();
+  }, [open]);
+  const choices = destinations.filter((entry) => entry.label.toLowerCase().includes(query.toLowerCase()));
+  const showAi = "ask portfolio assistant ai".includes(query.toLowerCase());
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/65 p-4 pt-24 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-lg overflow-hidden rounded-2xl border border-white/15 bg-[#0b0d14] shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3">
-          <Search className="h-4 w-4 text-zinc-500" />
-          <input
-            autoFocus
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Type a command or search sections..."
-            className="flex-1 bg-transparent text-sm text-white placeholder-zinc-500 outline-none"
-          />
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md p-1 text-zinc-400 hover:bg-white/10 hover:text-white"
-            aria-label="Close command palette"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="max-h-80 overflow-y-auto p-2">
-          {filtered.length === 0 ? (
-            <p className="p-4 text-center text-xs text-zinc-500">
-              No matching commands.
-            </p>
-          ) : (
-            filtered.map((item) => {
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={item.run}
-                  className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm text-zinc-200 transition hover:bg-white/[0.06]"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className="h-4 w-4 text-cyan-400" />
-                    <span>{item.label}</span>
-                  </span>
-                  <span className="font-mono text-[11px] text-zinc-500">
-                    {item.hint}
-                  </span>
-                </button>
-              );
-            })
-          )}
-        </div>
+    <dialog ref={ref} className="assistant-dialog command-dialog" aria-labelledby="command-title" onCancel={(event) => { event.preventDefault(); onClose(); }} onClose={onClose}>
+      <div className="assistant-header"><h2 id="command-title">Find a page.</h2><button type="button" className="assistant-close" aria-label="Close quick navigation" onClick={onClose}><X size={22} aria-hidden="true"/></button></div>
+      <div className="command-search"><Search size={18} aria-hidden="true"/><input aria-label="Search portfolio pages" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search pages and actions…"/></div>
+      <div className="command-list">
+        {choices.map(({ label, href }) => href.startsWith("/") ? <Link key={href} href={href} onClick={onClose}>{label}<ArrowUpRight size={16} aria-hidden="true"/></Link> : <a key={href} href={href} target="_blank" rel="noreferrer" onClick={onClose}>{label}<ArrowUpRight size={16} aria-hidden="true"/></a>)}
+        {showAi && <button type="button" onClick={() => { onClose(); onOpenAi(); }}>Ask portfolio assistant<ArrowUpRight size={16} aria-hidden="true"/></button>}
+        {!choices.length && !showAi && <p className="fine-print">No matching pages or actions.</p>}
       </div>
-    </div>
+    </dialog>
   );
 }

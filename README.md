@@ -1,21 +1,29 @@
-# Deepak Kumar Thakur — AI & Application Developer Portfolio
+# Deepak Kumar Thakur — Engineering portfolio
 
-Personal portfolio website built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, and **Framer Motion**.
+Personal portfolio for a Salesforce and backend engineer. Built with Next.js App Router, TypeScript and Tailwind CSS.
 
-## Highlights
-- **AI-Themed Editorial Dark UI** with interactive neural grid canvas
-- **Ask Deepak's AI (`/api/chat`)**: Weighted chunk-scoring knowledge engine out of the box (zero API key required), with optional `GEMINI_API_KEY` or `OPENAI_API_KEY` upgrade
-- **Command Palette (`Ctrl+K` / `⌘K`)** for quick navigation and actions
-- **Architecture Case Studies** with interactive deep-dive modals for production AI systems (Custom Salesforce MCP Server, LangChain4j + Spring Boot Shift-Email Engine, Automated PDF Middleware) and open-source GitHub repositories
-- **Dynamic OpenGraph Preview (`opengraph-image.tsx`)** for LinkedIn and social sharing
+## Editorial redesign
 
-## Local Development
+- Warm editorial design aligned with Deepak's LinkedIn banner.
+- Dedicated case studies for email intelligence, custom MCP integration and document generation.
+- An interactive, explicitly synthetic email validation lab (no live client data or telemetry).
+- Public GitHub projects, experience, credentials and contact details.
+- Portfolio assistant using curated public facts and keyword retrieval by default, with optional neural retrieval and LLM providers. Ctrl/Cmd+K opens quick navigation.
+
+## Local development
+
 ```bash
-npm install
+npm ci
 npm run dev
+npm run lint
+npm test
+npm run build
 ```
 
-## Deploy to Vercel
-1. Import this repository in [Vercel](https://vercel.com)
-2. *(Optional)* Add `GEMINI_API_KEY` or `OPENAI_API_KEY` in Environment Variables to enable open-ended LLM chat
-3. Click **Deploy**
+Optional server-side environment variables:
+- `GEMINI_API_KEY` or `OPENAI_API_KEY` to enable generated responses based on verified public portfolio facts.
+- `PORTFOLIO_NEURAL_RETRIEVAL=true` to enable the existing MiniLM retrieval model when keyword retrieval is not a strong match. The first model load can be slow.
+
+The assistant is not given client-specific information. The lab simulates validation only and does not send writes to external systems. All architecture diagrams are conceptual.
+
+Deploy on Vercel using the existing project configuration. Review this branch's preview deployment before merging into the production branch.
