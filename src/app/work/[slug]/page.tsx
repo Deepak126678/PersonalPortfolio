@@ -28,7 +28,7 @@ export default async function CaseStudyPage({ params }: Props) {
       <Link href="/#projects" className="back-link"><ArrowLeft size={17} aria-hidden="true"/> Selected work</Link>
       <div className="article-header">
         <p className="micro accent">{study.category} · Case study</p>
-        <h1>{study.title}</h1>
+        <h1 className="text-balance">{study.title}</h1>
         <p>{study.summary}</p>
       </div>
       {study.kind === "email" ? <LocumArchitecture steps={study.architecture}/> : (
