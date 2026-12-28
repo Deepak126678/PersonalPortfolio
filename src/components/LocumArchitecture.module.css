@@ -50,6 +50,8 @@
 .controls .play { background: var(--green); color: white; border: 0; border-radius: 24px; width: 155px; }
 .controls button:hover:enabled { background: var(--accent); color: white; }
 .controls span { margin-right: auto; }
+.speed { height: 42px; padding: 0 8px; border-radius: 22px; border: 1px solid #b9af9e; color: var(--green); background: #fffefa; font: 600 .85rem var(--sans); }
+.speed:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .controls svg { width: 18px; }
 @media (prefers-reduced-motion: no-preference) {
   .paper, .code { animation: appear .25s ease-out; }
@@ -62,7 +64,8 @@
   .rail small { font-size: .64rem; }
   .rail strong { font-size: .82rem; }
   .controls { flex-wrap: wrap; }
-  .controls .play { margin-right: auto; }
+  .controls .play { margin-right: 0; }
+  .speed { margin-right: auto; }
   .controls span { order: 4; flex-basis: 100%; }
 }
 @container (max-width: 510px) {
@@ -75,4 +78,10 @@
   .rail svg { width: 18px; }
   .paper,.code { padding: 15px; }
   .controls { gap: 6px; }
+  .controls .play { width: auto; padding: 0 12px; }
+  .speed { padding: 0 4px; }
+}
+@container (max-width: 340px) {
+  .controls .play { font-size: .78rem; gap: 4px; padding: 0 8px; }
+  .controls button:not(.play) { width: 36px; }
 }

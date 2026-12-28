@@ -54,16 +54,16 @@ export const caseStudies: CaseStudy[] = [
     kind: "email",
     category: "Healthcare automation",
     title: "One email, two shifts",
-    summary: "How we used Gemini to turn hospital rotas into Salesforce vacancy drafts, with the final call left to the staffing agency.",
-    problem: "Before automation, an agency employee opened each hospital email, read the attached rota and searched Salesforce for an existing vacancy. They copied the specialty, dates and times into the right job, added the shifts and published the vacancy so clinicians could apply. A revised rota meant comparing the new request with what was already in Salesforce. A single change could be easy to miss in a workbook full of unchanged rows.",
+    summary: "How we used Gemini to turn hospital shift schedules into Salesforce vacancy drafts, for agency review.",
+    problem: "Before automation, an agency employee opened each hospital email, read the attached schedule and searched Salesforce for an existing vacancy. They copied the specialty, dates and times into the right job, added the shifts and published the vacancy so clinicians could apply. A revised schedule meant comparing the new request with what was already in Salesforce. A single change could be easy to miss in a workbook full of unchanged rows.",
     contribution: "I worked directly with the client to map that process and designed the JSON schema with my team. I built components for document parsing, prompt assembly and Salesforce integration, and ran Langfuse experiments to refine the extraction prompts. We deployed the existing Java 8 integration and the new Java 17 AI gateway on two separate Amazon EC2 instances.",
     architecture: [
-      { title: "A hospital needs cover", detail: "The hospital asks for a general medicine locum. The dates are in an attached rota. Salesforce stores the email and passes its ID to the agency’s integration." },
-      { title: "Read the rota", detail: "On the first EC2 instance, Java 8 retrieves the message and file. Apache POI preserves the rows and headings. The integration sends the prepared input to the AI gateway over HTTP." },
+      { title: "A hospital needs cover", detail: "The hospital asks for a general medicine locum. The dates are in an attached schedule. Salesforce stores the email and passes its ID to the agency’s integration." },
+      { title: "Read the schedule", detail: "On the first EC2 instance, Java 8 retrieves the message and file. Apache POI preserves the rows and headings. The integration sends the prepared input to the AI gateway over HTTP." },
       { title: "Connect each shift to its date", detail: "On the second EC2 instance, the Java 17 gateway pairs spreadsheet instructions with a JSON schema. Gemini extracts the shifts and the gateway returns structured data to instance 1." },
       { title: "Check both shifts", detail: "Back on instance 1, Java checks the required dates, resolves the hospital account and looks for matching records before choosing which entries to create or update." },
       { title: "Save one vacancy", detail: "The integration saves a Salesforce draft with two linked shifts. It checks each save result before marking the email processed. Clinicians cannot apply yet." },
-      { title: "The agency makes the call", detail: "Automation stops here. A reviewer checks the dates and shifts against the hospital’s rota, corrects any errors and decides whether to publish the job for clinicians to apply." },
+      { title: "The agency makes the call", detail: "Automation stops here. A reviewer checks the dates and shifts against the hospital’s schedule, corrects any errors and decides whether to publish the job for clinicians to apply." },
     ],
     deepDive: {
       sections: [
@@ -77,7 +77,7 @@ export const caseStudies: CaseStudy[] = [
         },
         {
           id: "why-ai",
-          title: "Why use AI for a rota?",
+          title: "Why use AI to read a shift schedule?",
           paragraphs: [
             "A spreadsheet reader can tell us that a cell contains 13 January. It takes more context to recognize that a heading applies to several rows, or that “evening cover only” in the email narrows the request in the attachment.",
             "We used Gemini to interpret those relationships across different layouts and wording. We kept the predictable work in Java, including reading files, checking required fields, matching records and saving changes. A new shift should never be created just because a model returned valid JSON.",
@@ -85,15 +85,15 @@ export const caseStudies: CaseStudy[] = [
         },
         {
           id: "model-selection",
-          title: "Why Gemini, and why two models?",
+          title: "Why we chose Gemini 3.1 Pro",
           paragraphs: [
-            "A hospital might put the job title in the email, the dates in a PDF and a correction in a single sentence. We wanted the model to read those pieces together. Gemini could take the PDF alongside the message text, while our Java code converted Word tables and spreadsheet rows into text that retained their structure.",
-            "The gateway had two model roles. We prioritized reasoning across the source material on the first call, then gave the workflow a second chance if that call failed.",
+            "Gemini was the most cost-effective fit for the mix of emails, PDFs and spreadsheets we needed to process. We could send a PDF alongside the email text and use the same model for spreadsheet rows prepared by Java. The commercial decision came down to what it cost to produce a usable vacancy draft, including the work involved in correcting it.",
+            "The agency handled a modest volume of requests. One email could contain several shifts, so a single interpretation error could affect an entire vacancy. At that volume, spending more on reasoning per request made sense if it meant fewer corrections for the reviewer.",
           ],
           points: [
-            { title: "Primary · Gemini 3.1 Pro Preview", detail: "The gateway defaulted to Pro for the work of connecting a heading, a row and an instruction in the email. For example, “evenings only” changes which rows of a full rota belong in the draft." },
-            { title: "Fallback · Gemini 3.1 Flash-Lite Preview", detail: "If the primary generation call threw an exception, the gateway retried the same input once with Flash-Lite, a lower-latency model. A retry adds another call and can still fail if both models share the same outage." },
-            { title: "What a retry cannot catch", detail: "A successful response with two swapped dates never triggers the fallback. That is why we compared outputs with reference answers in Langfuse and kept a human review step. The experiments described here evaluated prompt revisions, not a head-to-head model benchmark." },
+            { title: "Primary model · Gemini 3.1 Pro Preview", detail: "We chose Pro for requests where the email changes the meaning of an attachment. Suppose a hospital sends the full weekly schedule but asks for “evenings only”. The model has to identify which rows qualify and keep each date attached to the right shift." },
+            { title: "Fallback · Gemini 3.1 Flash-Lite Preview", detail: "If the primary generation call throws an exception, the gateway retries the same request once with Flash-Lite. We chose a lightweight model to give the agency a second chance at receiving a draft without adding a long retry sequence. If both calls fail, the workflow reports the failure." },
+            { title: "Where fallback stops helping", detail: "A response with two dates swapped can look like a successful model call. It never triggers the retry. We used Langfuse to find these errors during prompt development and kept agency review before publication." },
           ],
         },
         {
@@ -106,6 +106,16 @@ export const caseStudies: CaseStudy[] = [
             { title: "Choose the instructions", detail: "The gateway selects a general template or spreadsheet-specific instructions based on the request and attachment type. For example, a sheet might put a date above several rows and a specialty beside each time. The spreadsheet instructions can explain how to read those relationships." },
             { title: "Supply the business context", detail: "The service fills the template with the email text, relevant Salesforce options and attachment context. Java uses Apache POI to preserve spreadsheet rows, worksheet labels and Word tables during conversion." },
             { title: "Pair the instructions with a schema", detail: "The same selection controls the expected JSON structure. A workbook can contain multiple accounts, so the grouped schema keeps each account with its own entries. Changing the wording of a prompt does not require rewriting the Salesforce integration." },
+          ],
+        },
+        {
+          id: "controlled-values",
+          title: "Keeping Salesforce terminology consistent",
+          paragraphs: [
+            "A hospital might write “AM cover”, “morning duty” or “early shift”. If the model copied each phrase into a category field, equivalent requests could end up under different labels. A recruiter filtering for morning shifts could miss a suitable vacancy.",
+            "We used two ways to describe the allowed values. For fields with a fixed set of choices, the JSON schema lists them in an enum. For configurable fields such as specialty and shift type, the gateway includes the agency’s current Salesforce picklist options in the prompt.",
+            "For example, suppose the options are Morning, Evening and Night. Given “AM cover, 08:00–12:00”, the instruction asks Gemini to use the surrounding times to choose Morning and return that exact label. The model should never invent a fourth option called AM cover.",
+            "Choosing a permitted label and choosing the right label are separate problems. “Early shift” without a time can be ambiguous. Even a valid option needs to be checked against the original request.",
           ],
         },
         {
@@ -122,7 +132,7 @@ export const caseStudies: CaseStudy[] = [
           title: "Evaluating prompt versions in Langfuse",
           paragraphs: [
             "We built a reference dataset from more than 100 emails covering different message formats, attachment types and edge cases. Each example paired the original input with the expected JSON prepared against the agreed schema. The schema defined what a response could look like. The reference JSON defined the correct answer for that specific request.",
-            "For our fictional rota, Gemini could return an evening shift on 12 January and a morning shift on 13 January. Both dates and both shift types are present. A schema check passes, but the reference JSON exposes the swap. This is the kind of mistake we wanted the evaluation to catch.",
+            "For our fictional schedule, Gemini could return an evening shift on 12 January and a morning shift on 13 January. Both dates and both shift types are present. A schema check passes, but the reference JSON exposes the swap. This is the kind of mistake we wanted the evaluation to catch.",
           ],
           points: [
             { title: "Establish a baseline", detail: "I ran the initial prompt against the reference dataset in Langfuse. An LLM judge compared the extracted JSON for each email with its expected JSON. This gave us a baseline for evaluating subsequent prompt versions." },
@@ -144,7 +154,7 @@ export const caseStudies: CaseStudy[] = [
           id: "patterns",
           title: "Design patterns in the implementation",
           paragraphs: [
-            "The two services have different reasons to change. Here is how the code keeps a new rota format, a model change and a Salesforce rule from affecting the same set of classes.",
+            "The two services have different reasons to change. Here is how the code keeps a new spreadsheet layout, a model change and a Salesforce rule from affecting the same set of classes.",
           ],
           points: [
             { title: "Pipeline and orchestrator", detail: "The orchestrator runs preparation, extraction, validation and persistence in sequence. Each step works with a shared request context. A validation failure stops the pipeline before it writes business records." },
@@ -154,28 +164,41 @@ export const caseStudies: CaseStudy[] = [
           ],
         },
         {
-          id: "failure-tracking",
-          title: "Handling revisions and partial saves",
+          id: "record-validation",
+          title: "What stops a Salesforce write?",
           paragraphs: [
-            "For a revised request, the integration looks up matching records, separates updates from inserts and keeps related entries linked. The distinction matters when a single email includes both a new shift and a change to an existing one.",
-            "A missing required date stops the request before business records are written. A Salesforce error can occur later, after some entries have already been saved. The integration collects individual save errors and skips marking the email as processed when a save fails. Recovery then requires checking what was saved before retrying.",
+            "Take the two-shift request in the walkthrough. The morning row has a date, but the evening row is blank. The response can still be valid JSON. Here is what happens before the agency sees a draft.",
+          ],
+          points: [
+            { title: "1. Read the response", detail: "The gateway parses the response as JSON and rejects a null result. The integration maps the data into Java objects. An unreadable response fails here, before record matching." },
+            { title: "2. Check the vacancy and every shift", detail: "Java requires at least one vacancy, its details, a specialty and at least one shift. Each shift must be present and have both a start date and an end date. The check looks for missing values. A date from the wrong row can still pass." },
+            { title: "3. Report the exact field", detail: "The validator records the position of the vacancy and shift together with the missing field. If the second shift has no start date, the workflow stops the entire request before saving either shift. It attempts to mark the source email unprocessed with the reason." },
+            { title: "4. Match records and check save results", detail: "Once the required fields are present, the integration looks for matching records and separates inserts from updates. Salesforce can still reject an individual save, so the integration checks each result before marking the email processed." },
+          ],
+        },
+        {
+          id: "failure-tracking",
+          title: "When only part of a request saves",
+          paragraphs: [
+            "Suppose Salesforce accepts the vacancy and its first shift, then rejects the second shift. Unlike a missing date caught before saving, this failure can leave records in Salesforce. The integration collects the errors and skips marking the email as processed.",
+            "Before retrying, the reviewer needs to reconcile the records already saved with the original email. Replaying the entire request without that check risks duplicating work.",
           ],
         },
         {
           id: "testing",
-          title: "Testing the Java workflow",
+          title: "How I tested the integration",
           paragraphs: [
-            "The Java tests isolate document handling and workflow behavior from variation in model responses. Test doubles supply known outputs or simulate a failure.",
+            "If a date is missing from a draft, I need to know whether the document reader lost it, the model missed it or Java rejected it. I tested these parts separately so that a failing test would narrow down where to look.",
           ],
           points: [
-            { title: "Did the input survive conversion?", detail: "A workbook test checks that column headings survive conversion to text. A separate PDF case checks that the attachment keeps its original format." },
-            { title: "Did the right extraction path run?", detail: "A test double counts calls to each path. For a grouped response, the test also checks that the original groups remain available and the combined list reaches the next step." },
-            { title: "What happens when extraction fails?", detail: "A simulated exception verifies that the workflow reports failure, preserves the error message and calls the failure handler." },
+            { title: "Spreadsheet conversion", detail: "The test creates a small Excel file with columns named Hospital and Shift. After Java converts the sheet to text, the test checks that both headings are still there. Without the headings, the model would see the cell values without knowing what each column means." },
+            { title: "PDF handling", detail: "For an email linked to an account with one PDF attached, the test checks that the request still contains one PDF and that the spreadsheet instructions were not selected." },
+            { title: "Routing and failure handling", detail: "I replaced the model call with predictable test responses. One test checks that a grouped result keeps each hospital’s entries together while exposing all entries to validation. Another forces an extraction error and checks that the workflow reports it and calls the failure handler." },
           ],
         },
       ],
       example: {
-        description: "The lab isolates the first shift from the fictional hospital rota in the walkthrough. It uses three simplified fields so you can see how a missing date changes the outcome.",
+        description: "The lab isolates the first shift from the fictional hospital schedule in the walkthrough. It uses three simplified fields so you can see how a missing date changes the outcome.",
         input: "We need a general medicine locum for the morning of 12 January 2027.",
         candidate: '{\n  "date": "2027-01-12",\n  "shift": "Morning",\n  "specialty": "General medicine"\n}',
         outcome: "The date is valid, Morning is an allowed shift and the specialty is present. The lab accepts the entry for a simulated draft. Publication still requires a person to review it.",
@@ -187,6 +210,8 @@ export const caseStudies: CaseStudy[] = [
         { title: "Give each application a clear responsibility", detail: "The gateway interprets documents. The calling application owns the decision to change its records." },
       ],
       references: [
+        { title: "JSON Schema · Restricting a field to enumerated values", url: "https://json-schema.org/understanding-json-schema/reference/enum" },
+        { title: "Google · Gemini API pricing", url: "https://ai.google.dev/gemini-api/docs/pricing" },
         { title: "Google · Gemini 3.1 Pro and complex reasoning", url: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-3-1-pro/" },
         { title: "Google · Gemini 3.1 Flash-Lite and low-latency workloads", url: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-3-1-flash-lite/" },
         { title: "Google Cloud · Function calling and date context", url: "https://docs.cloud.google.com/gemini/platform/models/tools/function-calling" },
@@ -204,7 +229,7 @@ export const caseStudies: CaseStudy[] = [
       { title: "Format-specific instructions need broader tests", detail: "A spreadsheet template gives us precise control over row and column interpretation. Maintaining multiple templates also means testing that each input selects the right instructions and schema." },
       { title: "Validate the whole request before saving", detail: "A missing required field holds back otherwise complete entries. That makes corrections more predictable, though it cannot prevent partial failures once Salesforce starts saving records." },
     ],
-    validation: "The Langfuse dataset measures how prompt versions perform on the cases we collected. New layouts can introduce new errors. A plausible date copied from the wrong row can still pass a required-field check. The public lab uses fictional data and simplified validation rules, with no model calls or Salesforce writes.",
+    validation: "The gateway supplies enums and Salesforce options to guide extraction. In this version, Java runs the structural checks and skips the separate picklist validator. An independent check against the current Salesforce options would catch an invented label before saving. A reviewer still needs to confirm that an allowed label matches the hospital’s intent. The fictional lab demonstrates a stricter allowed-value check using three sample shift types.",
     stack: ["Salesforce", "Amazon EC2", "Java 8", "Java 17", "Spring Boot", "Apache POI", "Gemini", "Langfuse"],
   },
   {
