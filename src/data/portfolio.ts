@@ -79,7 +79,7 @@ export const PORTFOLIO = {
       summary:
         "Architecting and deploying production AI integrations, custom MCP servers, and Java Spring Boot middleware connected to enterprise Salesforce orgs.",
       highlights: [
-        "Architected and built a Custom Salesforce MCP (Model Context Protocol) server from scratch and deployed it for enterprise clients, enabling AI agents to securely interact with Salesforce data and business workflows.",
+        "Worked on Salesforce single sign-on and context engineering for a Claude MCP integration.",
         "Engineered an end-to-end AI Email & Shift-Parsing Solution for a medical locum ATS client using Java, Spring Boot, and LangChain4j—processing hospital/agency emails and all attachment formats into automated Salesforce logic.",
         "Implemented prompt engineering, prompt monitoring, and automated evaluation testing pipelines, maintaining >90% extraction accuracy in production.",
         "Built and hosted a dedicated Java-based Automated PDF Generation service integrated with Salesforce Visualforce, LWC, and middleware APIs for multi-scenario document workflows.",
@@ -145,30 +145,21 @@ export const PORTFOLIO = {
     },
     {
       id: "custom-salesforce-mcp",
-      title: "Custom Salesforce MCP Server",
-      category: "Production AI",
-      badge: "Production · Client Deployed",
-      tagline:
-        "Custom Model Context Protocol (MCP) server built from scratch to give AI agents structured, secure tool access to Salesforce CRM.",
-      problem:
-        "Enterprise AI assistants needed reliable, context-aware access to live Salesforce objects, workflows, and custom business rules without brittle point-to-point prompt hacks.",
-      architecture: [
-        "AI Agent / LLM Client",
-        "Custom MCP Server (Tools & Context)",
-        "Auth & Guardrail Layer",
-        "Salesforce CRM Objects & Flows",
-      ],
-      impact:
-        "Designed, built from scratch, and deployed to client environments—standardizing how AI agents read context and trigger Salesforce operations.",
-      metrics: ["Built from Scratch", "Client Production", "Context Management"],
-      stack: ["MCP", "Agentic AI", "Context Management", "Salesforce", "REST APIs"],
+      title: "Connecting Claude to Salesforce with MCP",
+      category: "AI integration",
+      badge: "Salesforce",
+      tagline: "Salesforce sign-in and business context for Claude.",
+      problem: "The same booking can have a confirmation date and an event date. Which date answers the user’s question?",
+      architecture: ["Claude", "MCP connector", "Salesforce"],
+      impact: "Contributed to Salesforce sign-in and context engineering.",
+      metrics: ["Salesforce SSO", "Business context"],
+      stack: ["Claude", "MCP", "Salesforce", "OAuth 2.0"],
       featured: true,
       deepDive: {
-        scope: "End-to-End Ownership: Protocol Design → Custom MCP Server → Client Deployment",
+        scope: "Sign-in and context engineering",
         engineeringHighlights: [
-          "Designed and implemented a Custom Model Context Protocol (MCP) server from scratch tailored to enterprise Salesforce orgs.",
-          "Exposed structured, schema-validated tools and context resources so AI agents can safely query records and trigger CRM workflows.",
-          "Deployed to client environments with clean separation between agent reasoning, MCP tool boundaries, and Salesforce permissions.",
+          "Worked on Salesforce single sign-on.",
+          "Helped clarify business terminology for Claude.",
         ],
       },
     },

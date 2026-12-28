@@ -6,7 +6,7 @@ type State = "idle" | "validated" | "review";
 
 const descriptions = {
   email: "On EC2 instance 1, the Java 8 integration retrieves the Salesforce email and attachments. On EC2 instance 2, a Java 17 gateway selects format-specific instructions and a JSON schema for Gemini. Java 8 checks required fields and saves a draft for agency review before publication. The team compared prompt versions in Langfuse against expected JSON from more than 100 emails.",
-  mcp: "Claude calls a remote MCP server using the chosen Salesforce connection. Query and metadata operations are separate from create and update operations. A Salesforce External Client App uses OAuth 2.0 to authorize API access to an organization.",
+  mcp: "A user asks Claude a question about Salesforce records through an authorized MCP connection.",
   document: "Experience Cloud forms supply data and, when required, signatures or uploaded files. Three alternative rendering approaches—Visualforce, LWC with pdf-lib, and Spring Boot with PDFBox—produce the document required by the business use case.",
 } as const;
 
@@ -66,37 +66,19 @@ function EmailDiagram({ state }: { state: State }) {
 
 function McpDiagram() {
   return (
-    <>
-      <div className="arch-flow">
-        <Stage boundary="Claude">
-          <Unit title="Custom connector" detail="Discover & invoke MCP tools">
-            <div className="arch-code-rows"><code>tools/list</code><code>tools/call</code></div>
-          </Unit>
-          <span className="arch-footnote">Tool arguments ⇄ results</span>
-        </Stage>
-        <FlowArrow label="MCP messages"/>
-        <Stage boundary="Custom MCP server">
-          <Unit title="FastMCP tools" detail="Profile vocabulary & access"/>
-          <Down/>
-          <div className="arch-tool-matrix">
-            <div><span className="arch-mode">READ</span><strong>SOQL query</strong><strong>Field descriptions</strong></div>
-            <div><span className="arch-mode arch-mode-write">WRITE</span><strong>Record create</strong><strong>Record update</strong></div>
-          </div>
-        </Stage>
-        <FlowArrow label="Authorized API calls"/>
-        <Stage boundary="Salesforce organization">
-          <Unit title="Salesforce APIs" detail="SOQL · records · metadata"/>
-          <Down/>
-          <Unit title="CRM objects" detail="Data and object definitions" tone="target"/>
-          <span className="arch-footnote">Organization access boundary</span>
-        </Stage>
-      </div>
-      <div className="arch-control arch-auth">
-        <div className="arch-control-header"><strong>OAuth 2.0 authorization</strong><span>Choose a saved connection</span></div>
-        <div className="arch-auth-flow"><span>External Client App</span><b aria-hidden="true">→</b><span>Salesforce SSO</span><b aria-hidden="true">→</b><span>Use for Claude</span></div>
-      </div>
-      <div className="arch-legend"><span><i className="arch-legend-solid"/> Tool request / result</span><span><i className="arch-legend-dashed"/> Authorization flow</span></div>
-    </>
+    <div className="arch-flow">
+      <Stage boundary="Claude">
+        <Unit title="Business question" detail="Which events take place in May?"/>
+      </Stage>
+      <FlowArrow label="Request"/>
+      <Stage boundary="MCP">
+        <Unit title="Connector" detail="Authorized access"/>
+      </Stage>
+      <FlowArrow label="CRM data"/>
+      <Stage boundary="Salesforce">
+        <Unit title="Visible records" detail="Within the account’s permissions" tone="target"/>
+      </Stage>
+    </div>
   );
 }
 
@@ -134,7 +116,7 @@ export function SystemDiagram({ kind, active = -1, variant = "overview" }: { kin
   const state: State = active >= 2 ? "validated" : active === 1 ? "review" : "idle";
   return (
     <figure className={"system-blueprint blueprint-" + variant + " blueprint-" + kind} aria-label={descriptions[kind]}>
-      <figcaption className="arch-caption"><span>{kind === "email" ? "Salesforce integration and AI microservice" : kind === "mcp" ? "MCP tools · CRM authorization" : "Document rendering · integration paths"}</span><span>Conceptual</span></figcaption>
+      <figcaption className="arch-caption"><span>{kind === "email" ? "Salesforce integration and AI microservice" : kind === "mcp" ? "Claude · Salesforce access" : "Document rendering · integration paths"}</span><span>Conceptual</span></figcaption>
       {kind === "email" ? <EmailDiagram state={state}/> : kind === "mcp" ? <McpDiagram/> : <DocumentDiagram/>}
     </figure>
   );

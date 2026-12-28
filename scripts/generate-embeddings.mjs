@@ -13,7 +13,7 @@ const CHUNKS = [
       "How do AI agents connect to Salesforce using his MCP server",
     ],
     answer:
-      "At Wakencode Technologies, Deepak architected and deployed a **Custom Salesforce MCP (Model Context Protocol) Server** from scratch for enterprise clients—giving AI agents structured, guardrail-enforced tool access to Salesforce CRM data and workflows.",
+      "Deepak worked on Salesforce single sign-on and business context for a Claude integration using the Model Context Protocol (MCP). The portfolio uses a fictional booking example to explain how date definitions affect the answer.",
   },
   {
     id: "email-ai",
