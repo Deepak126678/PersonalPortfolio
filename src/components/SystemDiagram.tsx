@@ -5,7 +5,7 @@ type Variant = "overview" | "hero" | "detail";
 type State = "idle" | "validated" | "review";
 
 const descriptions = {
-  email: "Salesforce creates an EmailMessage record and sends its ID to the primary Spring Boot EC2 service, which retrieves the email and attachments via REST, selects prompts and calls a dedicated LLM EC2 service over private HTTP. Gemini returns candidate JSON to the primary service for validation and Salesforce record operations. The EmailMessage tracks success or processing errors. Langfuse supports offline prompt evaluation.",
+  email: "Java prepares email text and attachments for Gemini. Java checks the extracted fields before creating or updating Salesforce records. Validation errors stop the write, and the source email tracks the outcome.",
   mcp: "An AI client invokes typed MCP tools. Query and metadata operations are separate from create and update operations. A Salesforce Connected App uses OAuth 2.0 to authorize API access to an organization.",
   document: "Experience Cloud forms supply data and, when required, signatures or uploaded files. Three alternative rendering approaches—Visualforce, LWC with pdf-lib, and Spring Boot with PDFBox—produce the document required by the business use case.",
 } as const;
@@ -31,38 +31,31 @@ function EmailDiagram({ state }: { state: State }) {
   return (
     <>
       <div className="arch-flow">
-        <Stage boundary="Salesforce · ingress" state={ran ? "validated" : "idle"}>
-          <Unit title="Inbound Email Service" detail="Message body + attachments"/>
+        <Stage boundary="Input preparation" state={ran ? "validated" : "idle"}>
+          <Unit title="Incoming email" detail="Message and attachments"/>
           <Down/>
-          <Unit title="EmailMessage record" detail="Persist input · track processing"/>
-          <Down label="Outbound JSON"/>
-          <Unit title="Record ID only" detail="No bulky attachment payload" tone="target"/>
+          <Unit title="Apache POI" detail="Read workbooks and Word files"/>
+          <Down/>
+          <Unit title="Prepared content" detail="Rows, tables and paragraphs" tone="target"/>
         </Stage>
-        <FlowArrow label="ID reference"/>
-        <Stage boundary="Two EC2 services" state={ran ? "validated" : "idle"}>
-          <Unit title="Primary EC2 · Spring Boot" detail="REST retrieval · route · select prompt">
-            <div className="arch-branches"><span>PDF · direct input</span><span>Excel · Base64 transport</span><span>Images · Base64 transport</span></div>
-          </Unit>
-          <Down label="Private HTTP · JSON"/>
-          <Unit title="LLM EC2 · Gemini" detail="Extract candidate fields"/>
+        <FlowArrow label="Source text"/>
+        <Stage boundary="AI extraction" state={ran ? "validated" : "idle"}>
+          <Unit title="Java" detail="Prepare extraction instructions"/>
+          <Down/>
+          <Unit title="Gemini" detail="Extract candidate fields"/>
         </Stage>
         <FlowArrow label="Candidate JSON"/>
-        <Stage boundary="Primary EC2 → Salesforce" state={state}>
-          <Unit title="Validate & sanitize" detail="Field checks · business rules" tone="gate"/>
+        <Stage boundary="Java → Salesforce" state={state}>
+          <Unit title="Validate fields" detail="Required fields and allowed values" tone="gate"/>
           <div className="arch-split" aria-hidden="true"><span/><span/></div>
           <div className="arch-outcomes">
-            <Unit title="Pass → CRM" detail="Shifts · vacancies · related records" tone={state === "validated" ? "pass-selected" : "pass"}/>
-            <Unit title="Fail → stop" detail="Error code · message · phase" tone={state === "review" ? "fail-selected" : "fail"}/>
+            <Unit title="Pass → CRM" detail="Create or update" tone={state === "validated" ? "pass-selected" : "pass"}/>
+            <Unit title="Fail → stop" detail="Identify invalid fields" tone={state === "review" ? "fail-selected" : "fail"}/>
           </div>
           <Down/>
-          <Unit title="EmailMessage status" detail="Processed or error" tone="target"/>
+          <Unit title="Source email status" detail="Processed or error" tone="target"/>
         </Stage>
       </div>
-      <div className="arch-control arch-eval arch-offline">
-        <div className="arch-control-header"><strong>Offline evaluation · Langfuse</strong><span>Prompt refinement, separate from runtime</span></div>
-        <div className="arch-auth-flow"><span>~100 verified examples</span><b aria-hidden="true">→</b><span>Compare JSON · LLM judge</span><b aria-hidden="true">→</b><span>Refine · regression check</span></div>
-      </div>
-      <div className="arch-legend"><span><i className="arch-legend-solid"/> Runtime data path</span><span><i className="arch-legend-dashed"/> Offline evaluation</span></div>
     </>
   );
 }
@@ -137,7 +130,7 @@ export function SystemDiagram({ kind, active = -1, variant = "overview" }: { kin
   const state: State = active >= 2 ? "validated" : active === 1 ? "review" : "idle";
   return (
     <figure className={"system-blueprint blueprint-" + variant + " blueprint-" + kind} aria-label={descriptions[kind]}>
-      <figcaption className="arch-caption"><span>{kind === "email" ? "ID-based ingest · two-service extraction · CRM" : kind === "mcp" ? "MCP tools · CRM authorization" : "Document rendering · integration paths"}</span><span>Conceptual</span></figcaption>
+      <figcaption className="arch-caption"><span>{kind === "email" ? "Email · extraction · validation · CRM" : kind === "mcp" ? "MCP tools · CRM authorization" : "Document rendering · integration paths"}</span><span>Conceptual</span></figcaption>
       {kind === "email" ? <EmailDiagram state={state}/> : kind === "mcp" ? <McpDiagram/> : <DocumentDiagram/>}
     </figure>
   );
