@@ -5,7 +5,7 @@ type Variant = "overview" | "hero" | "detail";
 type State = "idle" | "validated" | "review";
 
 const descriptions = {
-  email: "Java prepares email text and attachments for Gemini. Java checks the extracted fields before creating or updating Salesforce records. Validation errors stop the write, and the source email tracks the outcome.",
+  email: "Salesforce passes an email ID to the Java integration service. It retrieves the message and prepares attachments. The AI gateway uses the prompt selected through offline Langfuse evaluations to extract fields with Gemini. Java validates the result before creating or updating Salesforce records.",
   mcp: "An AI client invokes typed MCP tools. Query and metadata operations are separate from create and update operations. A Salesforce Connected App uses OAuth 2.0 to authorize API access to an organization.",
   document: "Experience Cloud forms supply data and, when required, signatures or uploaded files. Three alternative rendering approaches—Visualforce, LWC with pdf-lib, and Spring Boot with PDFBox—produce the document required by the business use case.",
 } as const;
@@ -31,16 +31,16 @@ function EmailDiagram({ state }: { state: State }) {
   return (
     <>
       <div className="arch-flow">
-        <Stage boundary="Input preparation" state={ran ? "validated" : "idle"}>
-          <Unit title="Incoming email" detail="Message and attachments"/>
+        <Stage boundary="Salesforce → Java" state={ran ? "validated" : "idle"}>
+          <Unit title="Inbound email" detail="Send the message ID"/>
           <Down/>
-          <Unit title="Apache POI" detail="Read workbooks and Word files"/>
+          <Unit title="Integration service" detail="Fetch email and attachments"/>
           <Down/>
-          <Unit title="Prepared content" detail="Rows, tables and paragraphs" tone="target"/>
+          <Unit title="Apache POI" detail="Read tables and worksheets" tone="target"/>
         </Stage>
-        <FlowArrow label="Source text"/>
-        <Stage boundary="AI extraction" state={ran ? "validated" : "idle"}>
-          <Unit title="Java" detail="Prepare extraction instructions"/>
+        <FlowArrow label="Prepared input"/>
+        <Stage boundary="AI gateway" state={ran ? "validated" : "idle"}>
+          <Unit title="Prompt assembly" detail="Selected prompt, fields and allowed values"/>
           <Down/>
           <Unit title="Gemini" detail="Extract candidate fields"/>
         </Stage>
@@ -53,8 +53,12 @@ function EmailDiagram({ state }: { state: State }) {
             <Unit title="Fail → stop" detail="Identify invalid fields" tone={state === "review" ? "fail-selected" : "fail"}/>
           </div>
           <Down/>
-          <Unit title="Source email status" detail="Processed or error" tone="target"/>
+          <Unit title="Source email status" detail="Track processing outcome" tone="target"/>
         </Stage>
+      </div>
+      <div className="arch-control arch-eval arch-offline">
+        <div className="arch-control-header"><strong>Langfuse · offline evaluation</strong><span>How we chose the prompt</span></div>
+        <div className="arch-auth-flow"><span>Verified examples</span><b aria-hidden="true">→</b><span>Compare outputs and refine</span><b aria-hidden="true">→</b><span>Retest and select prompt</span></div>
       </div>
     </>
   );

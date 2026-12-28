@@ -1,12 +1,11 @@
 import { caseStudies, certifications, learningProjects, profile } from "./editorial";
 
-const emailStudy = caseStudies[0];
 const mcpStudy = caseStudies[1];
 const documentStudy = caseStudies[2];
 
 const answers: Record<string, string> = {
   "mcp": mcpStudy.contribution.replace(/^I contributed/, "Deepak contributed").replace("I developed", "He developed") + " The public case study describes the conceptual architecture; it does not expose client configuration or credentials.",
-  "email-ai": emailStudy.contribution.replace(/^I collaborated with my manager/, "Deepak collaborated with his manager").replace("My work", "His work") + " Java checks required fields and allowed values before Salesforce writes. The portfolio does not report an extraction accuracy figure.",
+  "email-ai": "Deepak worked with his manager to automate reading email requests and entering shifts in Salesforce. He built Java components for document parsing, extraction and record updates. He used Langfuse to compare Gemini outputs with manually verified answers, review errors and retest prompt revisions. The team used the selected prompt in the AI gateway. Java checks required fields and allowed values before writing to Salesforce. The portfolio does not report an extraction accuracy figure.",
   "pdf-middleware": documentStudy.contribution.replace(/^I implemented/, "Deepak implemented").replace("I also developed", "He also developed").replace("I worked on", "he worked on"),
   "backend": "Deepak works on Java and Spring Boot middleware, REST and SOAP integrations, PDF processing, Salesforce backend development and AI-assisted automation. His open-source projects explore networking and distributed systems.",
   "trainee-salesforce": "Deepak worked as a Software Trainee at Wakencode Technologies from December 2024 to May 2025, developing Salesforce application logic and automation with Apex, triggers, flows, Visualforce and LWC. He became an Application Developer in June 2025.",
