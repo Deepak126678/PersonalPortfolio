@@ -6,7 +6,7 @@ type State = "idle" | "validated" | "review";
 
 const descriptions = {
   email: "On EC2 instance 1, the Java 8 integration retrieves the Salesforce email and attachments. On EC2 instance 2, a Java 17 gateway selects format-specific instructions and a JSON schema for Gemini. Java 8 checks required fields and saves a draft for agency review before publication. The team compared prompt versions in Langfuse against expected JSON from more than 100 emails.",
-  mcp: "An AI client invokes typed MCP tools. Query and metadata operations are separate from create and update operations. A Salesforce External Client App uses OAuth 2.0 to authorize API access to an organization.",
+  mcp: "Claude calls a remote MCP server using the chosen Salesforce connection. Query and metadata operations are separate from create and update operations. A Salesforce External Client App uses OAuth 2.0 to authorize API access to an organization.",
   document: "Experience Cloud forms supply data and, when required, signatures or uploaded files. Three alternative rendering approaches—Visualforce, LWC with pdf-lib, and Spring Boot with PDFBox—produce the document required by the business use case.",
 } as const;
 
@@ -68,15 +68,15 @@ function McpDiagram() {
   return (
     <>
       <div className="arch-flow">
-        <Stage boundary="AI application">
-          <Unit title="MCP client" detail="Discover & invoke tools">
+        <Stage boundary="Claude">
+          <Unit title="Custom connector" detail="Discover & invoke MCP tools">
             <div className="arch-code-rows"><code>tools/list</code><code>tools/call</code></div>
           </Unit>
           <span className="arch-footnote">Tool arguments ⇄ results</span>
         </Stage>
         <FlowArrow label="MCP messages"/>
         <Stage boundary="Custom MCP server">
-          <Unit title="Tool dispatch" detail="Profile vocabulary & access"/>
+          <Unit title="FastMCP tools" detail="Profile vocabulary & access"/>
           <Down/>
           <div className="arch-tool-matrix">
             <div><span className="arch-mode">READ</span><strong>SOQL query</strong><strong>Field descriptions</strong></div>
@@ -92,8 +92,8 @@ function McpDiagram() {
         </Stage>
       </div>
       <div className="arch-control arch-auth">
-        <div className="arch-control-header"><strong>OAuth 2.0 authorization</strong><span>Separate from the MCP request path</span></div>
-        <div className="arch-auth-flow"><span>External Client App</span><b aria-hidden="true">→</b><span>Org authorization</span><b aria-hidden="true">→</b><span>Authorized API access</span></div>
+        <div className="arch-control-header"><strong>OAuth 2.0 authorization</strong><span>Choose a saved connection</span></div>
+        <div className="arch-auth-flow"><span>External Client App</span><b aria-hidden="true">→</b><span>Salesforce SSO</span><b aria-hidden="true">→</b><span>Use for Claude</span></div>
       </div>
       <div className="arch-legend"><span><i className="arch-legend-solid"/> Tool request / result</span><span><i className="arch-legend-dashed"/> Authorization flow</span></div>
     </>
