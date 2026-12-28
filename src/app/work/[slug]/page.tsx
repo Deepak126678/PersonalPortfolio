@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { caseStudies, findCaseStudy } from "@/data/editorial";
+import { McpArchitecture } from "@/components/McpArchitecture";
 import { SystemDiagram } from "@/components/SystemDiagram";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -31,7 +32,7 @@ export default async function CaseStudyPage({ params }: Props) {
         <h1 className="text-balance">{study.title}</h1>
         <p>{study.summary}</p>
       </div>
-      {study.kind === "email" ? <LocumArchitecture steps={study.architecture}/> : (
+      {study.kind === "email" ? <LocumArchitecture steps={study.architecture}/> : study.kind === "mcp" ? <McpArchitecture/> : (
         <div className="article-architecture">
           <SystemDiagram kind={study.kind} variant="detail"/>
           <p className="fine-print">Conceptual diagram. Client-specific data and implementation details have been omitted.</p>
