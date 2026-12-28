@@ -30,16 +30,18 @@ export default async function CaseStudyPage({ params }: Props) {
         <h1>{study.title}</h1>
         <p>{study.summary}</p>
       </div>
-      <div className="article-architecture">
-        {study.kind === "email" ? <LocumArchitecture/> : <SystemDiagram kind={study.kind} variant="detail"/>}
-        <p className="fine-print">{study.kind === "email" ? "The numbered steps below follow one fictional request through the two services." : "Conceptual diagram. Client-specific data and implementation details have been omitted."}</p>
-      </div>
+      {study.kind === "email" ? <LocumArchitecture steps={study.architecture}/> : (
+        <div className="article-architecture">
+          <SystemDiagram kind={study.kind} variant="detail"/>
+          <p className="fine-print">Conceptual diagram. Client-specific data and implementation details have been omitted.</p>
+        </div>
+      )}
       <div className="article-body">
         <aside className="article-aside">
           <p className="micro">Technology</p>
           <ul>{study.stack.map((tech) => <li key={tech}>{tech}</li>)}</ul>
           <nav aria-label="Case study contents">
-            <a href="#problem">Problem</a><a href="#contribution">My contribution</a><a href="#architecture">Architecture</a>
+            <a href="#problem">Problem</a><a href="#contribution">My contribution</a><a href="#architecture">{study.kind === "email" ? "Run the workflow" : "Architecture"}</a>
             {deepDive?.sections.map((section) => <a key={section.id} href={"#" + section.id}>{section.title}</a>)}
             {deepDive?.example && <a href="#example">Worked example</a>}
             <a href="#decisions">Decisions</a><a href="#validation">Validation</a>
@@ -50,7 +52,7 @@ export default async function CaseStudyPage({ params }: Props) {
         <div className="article-content">
           <section id="problem"><h2>The problem</h2><p>{study.problem}</p></section>
           <section id="contribution"><h2>My contribution</h2><p>{study.contribution}</p></section>
-          <section id="architecture"><h2>How the system works</h2><ol className="architecture-list">{study.architecture.map((step) => <li key={step.title}><h3>{step.title}</h3><p>{step.detail}</p></li>)}</ol></section>
+          {study.kind !== "email" && <section id="architecture"><h2>How the system works</h2><ol className="architecture-list">{study.architecture.map((step) => <li key={step.title}><h3>{step.title}</h3><p>{step.detail}</p></li>)}</ol></section>}
           {deepDive?.sections.map((section) => (
             <section id={section.id} key={section.id} className="deep-dive-section">
               <h2>{section.title}</h2>

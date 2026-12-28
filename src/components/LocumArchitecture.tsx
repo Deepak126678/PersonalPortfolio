@@ -1,54 +1,109 @@
-import { ArrowRight, Building2, Cloud, Hospital, Server, Stethoscope } from "lucide-react";
+"use client";
+
+import { useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, Cloud, FileSpreadsheet, Mail, Pause, Play, RotateCcw, ScanLine, ShieldCheck, UserRoundCheck } from "lucide-react";
+import type { CaseStudy } from "@/data/editorial";
 import s from "./LocumArchitecture.module.css";
 
-export function LocumArchitecture() {
-  const validation = (
-    <>
-      <strong>4 · Validate the response</strong>
-      <p>Check required fields, match existing vacancies and separate new shifts from updates.</p>
-    </>
+const nodes = [
+  { label: "Email", host: "Salesforce", icon: Mail },
+  { label: "Prepare", host: "EC2 · 1", icon: FileSpreadsheet },
+  { label: "Extract", host: "EC2 · 2", icon: ScanLine },
+  { label: "Validate", host: "EC2 · 1", icon: ShieldCheck },
+  { label: "Draft", host: "Salesforce", icon: Cloud },
+  { label: "Review", host: "Agency", icon: UserRoundCheck },
+];
+
+function Evidence({ index, missing }: { index: number; missing: boolean }) {
+  const day = missing ? "Missing date" : "13 Jan 2027";
+  const shifts = <><div><span>Morning</span><b>12 Jan 2027</b></div><div><span>Evening</span><b className={missing ? s.error : undefined}>{day}</b></div></>;
+  if (index === 0) return (
+    <div className={s.paper}>
+      <small>Hospital staffing office · Inbox</small>
+      <strong>Locum cover for January</strong>
+      <p>Could you arrange general medicine cover for the two shifts in the attached rota?</p>
+      <span className={s.file}><FileSpreadsheet size={16}/>January-rota.xlsx</span>
+    </div>
+  );
+  if (index === 2) return (
+    <div className={s.code}>
+      <small>Gemini → EC2 instance 1</small>
+      <pre>{JSON.stringify({specialty: "General medicine", morning: "2027-01-12", evening: missing ? null : "2027-01-13"}, null, 2)}</pre>
+    </div>
+  );
+  if (index === 3 && missing) return (
+    <div className={s.paper}>
+      <small className={s.error}>Validation stopped</small>
+      <strong>Evening shift · date required</strong>
+      <p>The second row has no date. Confirm it with the hospital before resubmitting.</p>
+      <b>0 vacancies saved · 0 shifts saved</b>
+    </div>
   );
   return (
-    <figure className={s.map} aria-label="Locum vacancy workflow and AWS deployment">
-      <figcaption className={s.caption}>From hospital request to published vacancy</figcaption>
-      <div className={s.journey}>
-        <div><Hospital aria-hidden="true"/><p><strong>Hospital</strong>Emails a locum request and rota</p></div>
-        <ArrowRight aria-hidden="true"/>
-        <div><Building2 aria-hidden="true"/><p><strong>Staffing agency</strong>Reviews the Salesforce draft and publishes</p></div>
-        <ArrowRight aria-hidden="true"/>
-        <div><Stethoscope aria-hidden="true"/><p><strong>Medical staff</strong>View the job and apply</p></div>
-      </div>
-      <div className={s.caption}>Inside the agency workflow · two Amazon EC2 instances</div>
-      <div className={s.endpoint}><Cloud aria-hidden="true"/><p><strong>1 · Salesforce inbound email</strong>Stores the request and sends its message ID to the integration.</p></div>
-      <div className={s.hosts}>
-        <div className={s.host}>
-          <div className={s.header}><Server aria-hidden="true"/> EC2 instance 1 <span>Java 8</span></div>
-          <div className={s.body}>
-            <strong>2 · Salesforce integration</strong>
-            <p>Fetch the email and files. Read Word tables and spreadsheet rows with Apache POI.</p>
-            <div className={s.returnStep}><hr/>{validation}</div>
-          </div>
+    <div className={s.paper}>
+      <small>{["", "January-rota.xlsx", "", "Required dates present", "Salesforce · unpublished", "Agency review · unpublished"][index]}</small>
+      <strong>General medicine · Locum</strong>
+      {shifts}
+      {index === 5 && <b>Awaiting approval</b>}
+    </div>
+  );
+}
+
+export function LocumArchitecture({ steps }: { steps: CaseStudy["architecture"] }) {
+  const [index, setIndex] = useState(0);
+  const [missing, setMissing] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const last = missing ? 3 : nodes.length - 1;
+  const ended = index === last;
+  const blocked = missing && index === 3;
+  const move = (next: number) => { setPlaying(false); setIndex(next); };
+
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setTimeout(() => {
+      if (index + 1 === last) setPlaying(false);
+      setIndex(index + 1);
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [playing, index, last]);
+
+  return (
+    <section id="architecture" aria-label="Interactive vacancy workflow" className={s.flow}>
+      <div className={s.top}>
+        <span>Workflow simulation</span>
+        <div className={s.scenarios} role="group" aria-label="Example request">
+          {["Complete rota", "Missing date"].map((label, n) => (
+            <button key={label} aria-pressed={missing === Boolean(n)} onClick={() => { setMissing(Boolean(n)); move(0); }}>{label}</button>
+          ))}
         </div>
-        <div className={s.exchange}>
-          <div>Prepared email, files and options<i aria-hidden="true"/></div>
-          <div><i aria-hidden="true"/>Candidate JSON</div>
-        </div>
-        <div className={s.host}>
-          <div className={s.header}><Server aria-hidden="true"/> EC2 instance 2 <span>Java 17</span></div>
-          <div className={s.body}>
-            <strong>3 · Reusable AI gateway</strong>
-            <p>Choose the instructions and JSON schema for the input. Assemble the model request and map the response.</p>
-            <div className={s.model}>↕ Gemini API · external model<br/>Date context for “today”</div>
-          </div>
-        </div>
       </div>
-      <div className={s.mobileReturn}><strong>Back on EC2 instance 1</strong>{validation}</div>
-      <div className={s.results}>
-        <div><strong>5 · Salesforce draft</strong>Save the vacancy and linked shifts for review.</div>
-        <div><strong>Exception path</strong>Missing fields stop the write. Partial saves need reconciliation before retrying.</div>
+      <ol className={s.rail} aria-label="Workflow steps">
+        {nodes.map(({label, host, icon: Icon}, n) => (
+          <li key={label} data-done={index > n}>
+            <button disabled={n > last} aria-current={index === n ? "step" : undefined} onClick={() => move(n)}>
+              <span>{n < index ? <Check/> : <Icon/>}</span>
+              <strong>{label}</strong><small>{host}</small>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className={s.stage} aria-live="polite" aria-atomic="true">
+        <div className={s.explain}>
+          <small>Step {index + 1} of {last + 1} · {nodes[index].host}</small>
+          <h2>{blocked ? "One blank cell stops the draft" : steps[index].title}</h2>
+          <p>{blocked ? "Java flags the missing date before saving either shift. The complete row waits too, so the agency can correct the request as a whole." : steps[index].detail}</p>
+        </div>
+        <div className={s.sample} key={index}><Evidence index={index} missing={missing}/></div>
       </div>
-      <div className={s.review}><strong>6 · Human review before publication</strong>An agency employee checks the dates and shifts against the hospital request, corrects the draft and publishes the job for clinicians to apply.</div>
-      <div className={s.evals}><strong>Prompt development · Langfuse</strong>100+ emails with reference JSON → LLM judge → revise and retest → selected templates for EC2 instance 2</div>
-    </figure>
+      <div className={s.controls}>
+        <button className={s.play} onClick={() => { if (ended) setIndex(0); setPlaying(!playing); }}>
+          {playing ? <Pause/> : ended ? <RotateCcw/> : <Play/>}
+          {playing ? "Pause" : ended ? "Replay" : index ? "Resume" : "Run workflow"}
+        </button>
+        <span>Fictional data · No live writes</span>
+        <button aria-label="Previous step" disabled={!index} onClick={() => move(index - 1)}><ArrowLeft/></button>
+        <button aria-label="Next step" disabled={ended} onClick={() => move(index + 1)}><ArrowRight/></button>
+      </div>
+    </section>
   );
 }
