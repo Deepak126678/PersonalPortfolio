@@ -52,18 +52,18 @@ export const caseStudies: CaseStudy[] = [
   {
     slug: "email-intelligence",
     kind: "email",
-    category: "Enterprise AI",
-    title: "Drafting Salesforce locum vacancies from hospital emails with Gemini",
-    summary: "When a hospital needs temporary cover, an agency employee has to turn an email and an attached rota into a job listing. I helped build a system that drafts the vacancy and its shifts in Salesforce. An agency employee checks the draft against the request and publishes it so doctors and other medical staff can apply.",
+    category: "Healthcare automation",
+    title: "One email, two shifts",
+    summary: "How we used Gemini to turn hospital rotas into Salesforce vacancy drafts, with the final call left to the staffing agency.",
     problem: "Before automation, an agency employee opened each hospital email, read the attached rota and searched Salesforce for an existing vacancy. They copied the specialty, dates and times into the right job, added the shifts and published the vacancy so clinicians could apply. A revised rota meant comparing the new request with what was already in Salesforce. A single change could be easy to miss in a workbook full of unchanged rows.",
     contribution: "I worked directly with the client to map that process and designed the JSON schema with my team. I built components for document parsing, prompt assembly and Salesforce integration, and ran Langfuse experiments to refine the extraction prompts. We deployed the existing Java 8 integration and the new Java 17 AI gateway on two separate Amazon EC2 instances.",
     architecture: [
-      { title: "A hospital emails the agency", detail: "Imagine a hospital asking for a general medicine locum on the morning of 12 January and the evening of 13 January. Salesforce stores the email and passes its ID to the integration. The attached rota holds the shift details." },
-      { title: "EC2 instance 1 prepares the request", detail: "The Java 8 integration retrieves the message and attachments from Salesforce. Apache POI reads spreadsheet rows and Word tables. The service passes the prepared files, email text and relevant Salesforce options to the AI gateway over an HTTP API." },
-      { title: "EC2 instance 2 calls Gemini", detail: "The Java 17 gateway selects instructions and a JSON schema for the input format, calls the external Gemini API and maps the response. It returns the proposed vacancy and two linked shifts to instance 1." },
-      { title: "Instance 1 checks the proposed records", detail: "Java checks the structure and required dates, resolves the hospital account and looks for matching vacancies and shifts. If a required date is missing, processing stops before any vacancy or shift is written." },
-      { title: "Salesforce saves a draft for review", detail: "The integration saves the vacancy and linked shifts, checks each save result and records the outcome against the source email. At this point the vacancy is still a draft." },
-      { title: "An agency employee decides whether to publish", detail: "The reviewer compares the draft with the email and rota, corrects discrepancies and publishes the approved vacancy. Only then can clinicians apply. This replaces copying every row with reviewing a prepared job listing." },
+      { title: "A hospital needs cover", detail: "The hospital asks for a general medicine locum. The dates are in an attached rota. Salesforce stores the email and passes its ID to the agency’s integration." },
+      { title: "Read the rota", detail: "On the first EC2 instance, Java 8 retrieves the message and file. Apache POI preserves the rows and headings. The integration sends the prepared input to the AI gateway over HTTP." },
+      { title: "Connect each shift to its date", detail: "On the second EC2 instance, the Java 17 gateway pairs spreadsheet instructions with a JSON schema. Gemini extracts the shifts and the gateway returns structured data to instance 1." },
+      { title: "Check both shifts", detail: "Back on instance 1, Java checks the required dates, resolves the hospital account and looks for matching records before choosing which entries to create or update." },
+      { title: "Save one vacancy", detail: "The integration saves a Salesforce draft with two linked shifts. It checks each save result before marking the email processed. Clinicians cannot apply yet." },
+      { title: "The agency makes the call", detail: "Automation stops here. A reviewer checks the dates and shifts against the hospital’s rota, corrects any errors and decides whether to publish the job for clinicians to apply." },
     ],
     deepDive: {
       sections: [
@@ -81,6 +81,19 @@ export const caseStudies: CaseStudy[] = [
           paragraphs: [
             "A spreadsheet reader can tell us that a cell contains 13 January. It takes more context to recognize that a heading applies to several rows, or that “evening cover only” in the email narrows the request in the attachment.",
             "We used Gemini to interpret those relationships across different layouts and wording. We kept the predictable work in Java, including reading files, checking required fields, matching records and saving changes. A new shift should never be created just because a model returned valid JSON.",
+          ],
+        },
+        {
+          id: "model-selection",
+          title: "Why Gemini, and why two models?",
+          paragraphs: [
+            "A hospital might put the job title in the email, the dates in a PDF and a correction in a single sentence. We wanted the model to read those pieces together. Gemini could take the PDF alongside the message text, while our Java code converted Word tables and spreadsheet rows into text that retained their structure.",
+            "The gateway had two model roles. We prioritized reasoning across the source material on the first call, then gave the workflow a second chance if that call failed.",
+          ],
+          points: [
+            { title: "Primary · Gemini 3.1 Pro Preview", detail: "The gateway defaulted to Pro for the work of connecting a heading, a row and an instruction in the email. For example, “evenings only” changes which rows of a full rota belong in the draft." },
+            { title: "Fallback · Gemini 3.1 Flash-Lite Preview", detail: "If the primary generation call threw an exception, the gateway retried the same input once with Flash-Lite, a lower-latency model. A retry adds another call and can still fail if both models share the same outage." },
+            { title: "What a retry cannot catch", detail: "A successful response with two swapped dates never triggers the fallback. That is why we compared outputs with reference answers in Langfuse and kept a human review step. The experiments described here evaluated prompt revisions, not a head-to-head model benchmark." },
           ],
         },
         {
@@ -162,7 +175,7 @@ export const caseStudies: CaseStudy[] = [
         },
       ],
       example: {
-        description: "The lab isolates the first shift from the fictional hospital rota above. It uses three simplified fields so you can see how a missing date changes the outcome.",
+        description: "The lab isolates the first shift from the fictional hospital rota in the walkthrough. It uses three simplified fields so you can see how a missing date changes the outcome.",
         input: "We need a general medicine locum for the morning of 12 January 2027.",
         candidate: '{\n  "date": "2027-01-12",\n  "shift": "Morning",\n  "specialty": "General medicine"\n}',
         outcome: "The date is valid, Morning is an allowed shift and the specialty is present. The lab accepts the entry for a simulated draft. Publication still requires a person to review it.",
@@ -174,6 +187,8 @@ export const caseStudies: CaseStudy[] = [
         { title: "Give each application a clear responsibility", detail: "The gateway interprets documents. The calling application owns the decision to change its records." },
       ],
       references: [
+        { title: "Google · Gemini 3.1 Pro and complex reasoning", url: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-3-1-pro/" },
+        { title: "Google · Gemini 3.1 Flash-Lite and low-latency workloads", url: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-3-1-flash-lite/" },
         { title: "Google Cloud · Function calling and date context", url: "https://docs.cloud.google.com/gemini/platform/models/tools/function-calling" },
         { title: "Google Cloud · Example of a custom date tool", url: "https://cloud.google.com/blog/topics/developers-practitioners/tools-make-an-agent-from-zero-to-assistant-with-adk" },
         { title: "Schema-Driven Information Extraction from Heterogeneous Tables · Findings of EMNLP 2024", url: "https://aclanthology.org/2024.findings-emnlp.600/" },
