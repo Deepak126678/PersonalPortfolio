@@ -53,8 +53,8 @@ export const caseStudies: CaseStudy[] = [
     slug: "email-intelligence",
     kind: "email",
     category: "Healthcare automation",
-    title: "Automating locum vacancy creation in Salesforce",
-    summary: "I helped build a Java workflow that uses Gemini to turn hospital emails and attached schedules into Salesforce vacancies. Recruiters review the linked shifts before publishing each job.",
+    title: "From hospital emails to Salesforce vacancies",
+    summary: "The email says “evenings only.” The spreadsheet lists every shift. Here’s how we used Gemini to pick the right shifts and draft a locum vacancy for recruiter review.",
     problem: "Before automation, an agency employee opened each hospital email, read the attached schedule and searched Salesforce for an existing vacancy. They copied the specialty, dates and times into the right job, added the shifts and published the vacancy so clinicians could apply. A revised schedule meant comparing the new request with what was already in Salesforce. A single change could be easy to miss in a workbook full of unchanged rows.",
     contribution: "I worked directly with the client to map that process and designed the JSON schema with my team. I built components for document parsing, prompt assembly and Salesforce integration, and ran Langfuse experiments to refine the extraction prompts. We deployed the existing Java 8 integration and the new Java 17 AI gateway on two separate Amazon EC2 instances.",
     architecture: [
@@ -98,14 +98,26 @@ export const caseStudies: CaseStudy[] = [
         },
         {
           id: "prompt-context",
-          title: "Composing the prompt at runtime",
+          title: "Prompt engineering for shift extraction",
           paragraphs: [
-            "A spreadsheet and a short email can describe the same shift in different ways. Giving every request every spreadsheet rule would force the model to consider rows and columns even when the only input was a sentence. We split the prompt into components and assembled the relevant ones for each request.",
+            "The first question was how to tell Gemini which shifts belong in the answer. In the opening example, extracting every row would produce accurate dates and the wrong vacancy. The instruction needs to account for the request in the email as well as the contents of the attachment.",
+            "We split the instructions into templates. The gateway chooses a general template or a spreadsheet-specific one and pairs it with the corresponding JSON schema. That lets us revise a rule for reading a table without adding spreadsheet instructions to every plain-text email.",
           ],
           points: [
-            { title: "Choose the instructions", detail: "The gateway selects a general template or spreadsheet-specific instructions based on the request and attachment type. For example, a sheet might put a date above several rows and a specialty beside each time. The spreadsheet instructions can explain how to read those relationships." },
-            { title: "Supply the business context", detail: "The service fills the template with the email text, relevant Salesforce options and attachment context. Java uses Apache POI to preserve spreadsheet rows, worksheet labels and Word tables during conversion." },
-            { title: "Pair the instructions with a schema", detail: "The same selection controls the expected JSON structure. A workbook can contain multiple accounts, so the grouped schema keeps each account with its own entries. Changing the wording of a prompt does not require rewriting the Salesforce integration." },
+            { title: "An illustrative instruction", detail: "Read the email for restrictions on which shifts the hospital needs. Apply those restrictions to the schedule. Keep each selected shift with its own date and time." },
+            { title: "A regression test for this rule", detail: "An illustrative pair of test cases uses the same spreadsheet twice. Ask for evening cover in one email and all shifts in the other. The expected JSON changes even though the attachment is identical." },
+          ],
+        },
+        {
+          id: "context-engineering",
+          title: "Context engineering for each request",
+          paragraphs: [
+            "Prompt engineering defined the task. Context engineering determined what information the model could use to complete it. For the evening request, the email supplies the restriction, the worksheet supplies the dates and the Salesforce options supply the vocabulary.",
+          ],
+          points: [
+            { title: "Preserve the source", detail: "The Java 8 integration reads spreadsheet rows, worksheet labels and Word tables with Apache POI. A PDF can travel with the email text as a document. A heading that disappears during conversion can change the meaning of every row below it." },
+            { title: "Supply the available choices", detail: "The Java 17 gateway fills the selected template with the email text, attachment context and relevant Salesforce picklist values. This gives the model the terms available for this request." },
+            { title: "Keep related records together", detail: "The gateway includes the expected output schema. When a workbook covers several hospitals, the grouped structure keeps each hospital with its own vacancies and shifts." },
           ],
         },
         {
@@ -167,13 +179,25 @@ export const caseStudies: CaseStudy[] = [
           id: "record-validation",
           title: "What stops a Salesforce write?",
           paragraphs: [
-            "Take the two-shift request in the walkthrough. The morning row has a date, but the evening row is blank. The response can still be valid JSON. Here is what happens before the agency sees a draft.",
+            "Select “Missing date” in the walkthrough. The morning row has a date, but the evening row is blank. The response can still be valid JSON. Here is what happens before the agency sees a draft.",
           ],
           points: [
             { title: "1. Read the response", detail: "The gateway parses the response as JSON and rejects a null result. The integration maps the data into Java objects. An unreadable response fails here, before record matching." },
             { title: "2. Check the vacancy and every shift", detail: "Java requires at least one vacancy, its details, a specialty and at least one shift. Each shift must be present and have both a start date and an end date. The check looks for missing values. A date from the wrong row can still pass." },
             { title: "3. Report the exact field", detail: "The validator records the position of the vacancy and shift together with the missing field. If the second shift has no start date, the workflow stops the entire request before saving either shift. It attempts to mark the source email unprocessed with the reason." },
             { title: "4. Match records and check save results", detail: "Once the required fields are present, the integration looks for matching records and separates inserts from updates. Salesforce can still reject an individual save, so the integration checks each result before marking the email processed." },
+          ],
+        },
+        {
+          id: "observability",
+          title: "Observability on the Salesforce EmailMessage",
+          paragraphs: [
+            "When a recruiter asks why a vacancy is missing, the first place to look is the hospital’s original email. We used its Salesforce EmailMessage record to show whether processing succeeded and, when it failed, what went wrong. That gave the agency a way to investigate the request without searching application logs.",
+          ],
+          points: [
+            { title: "Processed means the draft was saved", detail: "After the integration saves the vacancy and its shifts without reported errors, it marks the email Processed and clears the previous error message. The draft still needs a recruiter’s approval before publication." },
+            { title: "Unprocessed means the request needs attention", detail: "When a workflow step throws an exception or validation fails, the failure handler updates the source email with the reason. For example, “Shift 2 is missing a start date” tells the reviewer which part of the schedule to check." },
+            { title: "A retry can recover", detail: "If the primary model times out and the fallback succeeds, the email can still finish as Processed. That status describes the outcome of the whole request. It does not tell us how many model calls ran or prove that every extracted value was correct." },
           ],
         },
         {
@@ -198,7 +222,7 @@ export const caseStudies: CaseStudy[] = [
         },
       ],
       example: {
-        description: "The lab isolates the first shift from the fictional hospital schedule in the walkthrough. It uses three simplified fields so you can see how a missing date changes the outcome.",
+        description: "The lab uses the morning shift from the “Full schedule” scenario. It uses three simplified fields so you can see how a missing date changes the outcome.",
         input: "We need a general medicine locum for the morning of 12 January 2027.",
         candidate: '{\n  "date": "2027-01-12",\n  "shift": "Morning",\n  "specialty": "General medicine"\n}',
         outcome: "The date is valid, Morning is an allowed shift and the specialty is present. The lab accepts the entry for a simulated draft. Publication still requires a person to review it.",
@@ -224,6 +248,7 @@ export const caseStudies: CaseStudy[] = [
       ],
     },
     decisions: [
+      { title: "Separate evaluation from observability", detail: "Langfuse helped us decide which prompt to deploy across a dataset. Salesforce helped us investigate what happened to one hospital request after deployment." },
       { title: "Keep publication with the agency", detail: "A required-field check can detect a blank date. It cannot tell whether a valid date is the one the hospital intended. Requiring review adds a step, but gives the agency a chance to correct an error before clinicians see the job." },
       { title: "A separate service adds a network dependency", detail: "We avoided a full Java migration and gained a service other applications could call. In return, we had to handle unavailable services, failed requests and compatibility between independently deployed applications." },
       { title: "Format-specific instructions need broader tests", detail: "A spreadsheet template gives us precise control over row and column interpretation. Maintaining multiple templates also means testing that each input selects the right instructions and schema." },
