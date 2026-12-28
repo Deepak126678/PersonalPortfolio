@@ -1,3 +1,4 @@
+import { LocumArchitecture } from "@/components/LocumArchitecture";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -30,8 +31,8 @@ export default async function CaseStudyPage({ params }: Props) {
         <p>{study.summary}</p>
       </div>
       <div className="article-architecture">
-        <SystemDiagram kind={study.kind} variant="detail"/>
-        <p className="fine-print">Conceptual diagram. Client-specific data and implementation details have been omitted.</p>
+        {study.kind === "email" ? <LocumArchitecture/> : <SystemDiagram kind={study.kind} variant="detail"/>}
+        <p className="fine-print">{study.kind === "email" ? "The numbered steps below follow one fictional request through the two services." : "Conceptual diagram. Client-specific data and implementation details have been omitted."}</p>
       </div>
       <div className="article-body">
         <aside className="article-aside">

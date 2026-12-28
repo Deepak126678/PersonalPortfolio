@@ -5,7 +5,7 @@ type Variant = "overview" | "hero" | "detail";
 type State = "idle" | "validated" | "review";
 
 const descriptions = {
-  email: "The Java 8 integration retrieves the Salesforce email and attachments. A separate Java 17 gateway selects format-specific instructions and a JSON schema for Gemini. Java 8 checks required fields and saves the records. The team compared prompt versions in Langfuse against expected JSON from more than 100 emails.",
+  email: "On EC2 instance 1, the Java 8 integration retrieves the Salesforce email and attachments. On EC2 instance 2, a Java 17 gateway selects format-specific instructions and a JSON schema for Gemini. Java 8 checks required fields and saves a draft for agency review before publication. The team compared prompt versions in Langfuse against expected JSON from more than 100 emails.",
   mcp: "An AI client invokes typed MCP tools. Query and metadata operations are separate from create and update operations. A Salesforce Connected App uses OAuth 2.0 to authorize API access to an organization.",
   document: "Experience Cloud forms supply data and, when required, signatures or uploaded files. Three alternative rendering approaches—Visualforce, LWC with pdf-lib, and Spring Boot with PDFBox—produce the document required by the business use case.",
 } as const;
@@ -31,25 +31,25 @@ function EmailDiagram({ state }: { state: State }) {
   return (
     <>
       <div className="arch-flow">
-        <Stage boundary="Salesforce → Java 8" state={ran ? "validated" : "idle"}>
-          <Unit title="Inbound email" detail="Send the message ID"/>
+        <Stage boundary="EC2 1 · Java 8" state={ran ? "validated" : "idle"}>
+          <Unit title="Inbound email" detail="Salesforce message ID"/>
           <Down/>
           <Unit title="Integration service" detail="Fetch email and attachments"/>
           <Down/>
           <Unit title="Apache POI" detail="Read tables and worksheets" tone="target"/>
         </Stage>
         <FlowArrow label="Prepared input"/>
-        <Stage boundary="Java 17 · AI gateway" state={ran ? "validated" : "idle"}>
-          <Unit title="Prompt assembly" detail="Format-specific rules and JSON schema"/>
+        <Stage boundary="EC2 2 · Java 17" state={ran ? "validated" : "idle"}>
+          <Unit title="AI gateway" detail="Format-specific rules and JSON schema"/>
           <Down/>
           <Unit title="Gemini" detail="Extract candidate fields"/>
         </Stage>
         <FlowArrow label="Candidate JSON"/>
-        <Stage boundary="Java 8 → Salesforce" state={state}>
+        <Stage boundary="EC2 1 → Salesforce" state={state}>
           <Unit title="Validate fields" detail="Record structure and required fields" tone="gate"/>
           <div className="arch-split" aria-hidden="true"><span/><span/></div>
           <div className="arch-outcomes">
-            <Unit title="Pass → CRM" detail="Create or update" tone={state === "validated" ? "pass-selected" : "pass"}/>
+            <Unit title="Pass → draft" detail="Agency review" tone={state === "validated" ? "pass-selected" : "pass"}/>
             <Unit title="Fail → stop" detail="Identify invalid fields" tone={state === "review" ? "fail-selected" : "fail"}/>
           </div>
           <Down/>
