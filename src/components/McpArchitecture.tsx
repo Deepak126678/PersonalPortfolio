@@ -1,82 +1,72 @@
 "use client";
 
 import { useState } from "react";
-import { Cloud, PanelsTopLeft, Server, KeyRound, MessageSquare, ArrowRight, ArrowLeft } from "lucide-react";
+import { Cloud, UserRound, Server, MessageSquare, ArrowRight, ArrowLeft } from "lucide-react";
 import s from "./McpArchitecture.module.css";
 
 const actors = {
-  claude: { name: "Claude", role: "MCP client", Icon: MessageSquare },
-  portal: { name: "Dashboard", role: "Browser", Icon: PanelsTopLeft },
-  tools: { name: "MCP server", role: "Python · FastMCP", Icon: Server },
-  auth: { name: "Auth service", role: "TypeScript", Icon: KeyRound },
-  sf: { name: "Salesforce", role: "Selected org", Icon: Cloud },
+  user: { name: "Coordinator", role: "User", Icon: UserRound },
+  claude: { name: "Claude", role: "Conversation", Icon: MessageSquare },
+  mcp: { name: "Connector", role: "MCP", Icon: Server },
+  sf: { name: "Salesforce", role: "CRM", Icon: Cloud },
 };
 type Actor = keyof typeof actors;
 type Scenario = {
   label: string;
   title: string;
-  lanes: Actor[];
   messages: [Actor, Actor, string][];
   result: string;
   explanation: string;
   sample: string;
 };
 
+const lanes: Actor[] = ["user", "claude", "mcp", "sf"];
 const flows: Scenario[] = [
   {
     label: "Connect",
-    title: "Choose the org Claude can use",
-    lanes: ["claude", "portal", "auth", "sf"],
+    title: "Which account will Claude use?",
     messages: [
-      ["claude", "auth", "Request authorization"],
-      ["auth", "portal", "Open org picker"],
-      ["portal", "sf", "Sign in with Salesforce"],
-      ["sf", "auth", "Return OAuth code"],
-      ["auth", "portal", "Connection ready"],
-      ["portal", "auth", "Use for Claude"],
-      ["auth", "claude", "Redirect with connector code"],
-      ["claude", "auth", "Exchange code with PKCE verifier"],
+      ["user", "claude", "Select connector"],
+      ["claude", "mcp", "Request access"],
+      ["user", "sf", "Sign in and review permissions"],
+      ["sf", "user", "Confirm account and access"],
+      ["claude", "user", "Ready to ask"],
     ],
-    result: "One active connection",
-    explanation: "Salesforce authorizes the connector. The user then chooses which saved connection Claude can use. A returning user can skip Salesforce sign-in while that connection is valid.",
-    sample: "Dashboard selection\n\n  Sandbox       Saved\n  Production    Active for Claude",
+    result: "Check the organization first",
+    explanation: "Imagine a coordinator with access to two Salesforce environments. A test calendar can look real. Checking the organization before asking about upcoming events avoids a misleading answer.",
+    sample: "Account       Venue coordinator\nOrganization  Event team\nCalendar      Production",
   },
   {
-    label: "Query",
-    title: "Which bookings take place next month?",
-    lanes: ["claude", "tools", "auth", "sf"],
+    label: "Ask",
+    title: "Which bookings take place in May?",
     messages: [
-      ["claude", "tools", "Request context"],
-      ["tools", "auth", "Resolve grant"],
-      ["auth", "tools", "Org credentials"],
-      ["tools", "sf", "Look up user and profile"],
-      ["tools", "claude", "Role & vocabulary"],
-      ["claude", "tools", "Inspect schema"],
-      ["tools", "claude", "Field meanings"],
-      ["claude", "tools", "query_records"],
-      ["tools", "sf", "Check policy, then send SOQL"],
-      ["sf", "tools", "Matching records"],
-      ["tools", "claude", "Tool result"],
+      ["user", "claude", "Ask about May"],
+      ["claude", "mcp", "May events"],
+      ["mcp", "sf", "Request records"],
+      ["sf", "mcp", "Visible records"],
+      ["mcp", "claude", "Event details"],
+      ["claude", "user", "Gallery dinner"],
     ],
     result: "Gallery dinner · 16 May",
-    explanation: "It’s April. The dinner was confirmed on 3 April for 16 May. Claude selects the event date from the curated field descriptions. FastMCP builds the query. Filtering by CloseDate would miss this booking.",
-    sample: "SELECT Id, Name, Event_Date__c\nFROM Opportunity\nWHERE StageName = 'Confirmed'\nAND Event_Date__c = NEXT_MONTH\nLIMIT 10",
+    explanation: "The dinner belongs on the May calendar even though the customer confirmed it in April. The answer names the event date so the coordinator can check the interpretation.",
+    sample: "Gallery dinner\n\nConfirmed     3 April\nTakes place   16 May",
   },
   {
-    label: "Revoke",
-    title: "What happens to the next tool call?",
-    lanes: ["portal", "claude", "tools", "auth"],
+    label: "Clarify",
+    title: "What does “May bookings” mean?",
     messages: [
-      ["portal", "auth", "Revoke Claude access"],
-      ["auth", "portal", "Grant removed"],
-      ["claude", "tools", "query_records"],
-      ["tools", "auth", "Resolve grant"],
-      ["auth", "tools", "Grant invalid"],
-      ["tools", "claude", "Access denied"],
+      ["user", "claude", "May bookings?"],
+      ["claude", "user", "Which date?"],
+      ["user", "claude", "Confirmation"],
+      ["claude", "mcp", "Confirmed in May"],
+      ["mcp", "sf", "Request records"],
+      ["sf", "mcp", "No matches"],
+      ["mcp", "claude", "Empty result"],
+      ["claude", "user", "Explain dates"],
     ],
-    result: "Stopped before Salesforce",
-    explanation: "A saved Salesforce connection can remain on the dashboard after revocation. Claude must obtain a new grant before the connector can run another query.",
-    sample: "Connector grant    Revoked\nSalesforce query   Not sent\nNext action        Authorize again",
+    result: "No bookings confirmed in May",
+    explanation: "In this example the only visible event is the gallery dinner. It still takes place in May, but the confirmation happened in April. The answer changes because the question changed.",
+    sample: "Same calendar, different questions\n\nEvents in May        1\nConfirmed in May     0",
   },
 ];
 
@@ -86,7 +76,7 @@ export function McpArchitecture() {
   return (
     <figure id="trace" className={s.panel} aria-label="Claude connector architecture">
       <figcaption className={s.header}>
-        <span className="micro">System architecture · Sequence diagram</span>
+        <span className="micro">Conceptual workflow · Fictional example</span>
         <div role="group" aria-label="Choose a workflow" className={s.switcher}>
           {flows.map(({ label }, i) => <button key={label} type="button" aria-pressed={i === selected}
             onClick={() => setSelected(i)}>{label}</button>)}
@@ -96,15 +86,15 @@ export function McpArchitecture() {
         <p className={s.title}>{flow.title}</p>
         <div className={s.diagram}>
           <div className={s.lanes} aria-hidden="true">
-            {flow.lanes.map(id => {
+            {lanes.map(id => {
               const { Icon, role, name } = actors[id];
               return <div key={id}><Icon size={19}/><strong>{name}</strong><small>{role}</small></div>;
             })}
           </div>
           <ol className={s.messages}>
             {flow.messages.map(([from, to, label], index) => {
-              const a = flow.lanes.indexOf(from);
-              const b = flow.lanes.indexOf(to);
+              const a = lanes.indexOf(from);
+              const b = lanes.indexOf(to);
               return <li key={label} className={a < b ? s.forward : s.back}>
                 <span className={s.number} aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                 <span className={s.route}>{actors[from].name} → {actors[to].name}</span>
@@ -121,7 +111,7 @@ export function McpArchitecture() {
           <pre>{flow.sample}</pre>
         </div>
       </div>
-      <p className={s.note}>Fictional example · Arrows show logical messages. Browser redirects and repeated authorization checks are simplified.</p>
+      <p className={s.note}>These diagrams illustrate a user journey. They simplify sign-in and use fictional records. No live connection is made.</p>
     </figure>
   );
 }
