@@ -1,7 +1,7 @@
 export const emailScenarios = [
-  { id: "complete", label: "Complete request", body: "Date: 2027-01-12 · Shift: Morning · Specialty: General medicine", fields: { date: "2027-01-12", shift: "Morning", specialty: "General medicine" } },
-  { id: "incomplete", label: "Missing date", body: "Shift: Evening · Specialty: General medicine · Date not provided", fields: { date: "", shift: "Evening", specialty: "General medicine" } },
-  { id: "invalid", label: "Invalid shift", body: "Date: 2027-01-12 · Shift: unknown · Specialty: General medicine", fields: { date: "2027-01-12", shift: "unknown", specialty: "General medicine" } },
+  { id: "complete", label: "Complete request", body: "Date: 2027-01-12 · Shift: Morning · Specialty: Event support", fields: { date: "2027-01-12", shift: "Morning", specialty: "Event support" } },
+  { id: "incomplete", label: "Missing date", body: "Shift: Evening · Specialty: Event support · Date not provided", fields: { date: "", shift: "Evening", specialty: "Event support" } },
+  { id: "invalid", label: "Invalid shift", body: "Date: 2027-01-12 · Shift: unknown · Specialty: Event support", fields: { date: "2027-01-12", shift: "unknown", specialty: "Event support" } },
 ] as const;
 
 export function runEmailSimulation(fields: { date: string; shift: string; specialty: string }) {
