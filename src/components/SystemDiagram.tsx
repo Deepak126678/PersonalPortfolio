@@ -5,7 +5,7 @@ type Variant = "overview" | "hero" | "detail";
 type State = "idle" | "validated" | "review";
 
 const descriptions = {
-  email: "Salesforce passes an email ID to the Java integration service. It retrieves the message and prepares attachments. The AI gateway uses the prompt selected through offline Langfuse evaluations to extract fields with Gemini. Java validates the result before creating or updating Salesforce records.",
+  email: "The Java 8 integration retrieves the Salesforce email and attachments. A separate Java 17 gateway selects format-specific instructions and a JSON schema for Gemini. Java 8 checks required fields and saves the records. The team compared prompt versions in Langfuse against expected JSON from more than 100 emails.",
   mcp: "An AI client invokes typed MCP tools. Query and metadata operations are separate from create and update operations. A Salesforce Connected App uses OAuth 2.0 to authorize API access to an organization.",
   document: "Experience Cloud forms supply data and, when required, signatures or uploaded files. Three alternative rendering approaches—Visualforce, LWC with pdf-lib, and Spring Boot with PDFBox—produce the document required by the business use case.",
 } as const;
@@ -31,7 +31,7 @@ function EmailDiagram({ state }: { state: State }) {
   return (
     <>
       <div className="arch-flow">
-        <Stage boundary="Salesforce → Java" state={ran ? "validated" : "idle"}>
+        <Stage boundary="Salesforce → Java 8" state={ran ? "validated" : "idle"}>
           <Unit title="Inbound email" detail="Send the message ID"/>
           <Down/>
           <Unit title="Integration service" detail="Fetch email and attachments"/>
@@ -39,14 +39,14 @@ function EmailDiagram({ state }: { state: State }) {
           <Unit title="Apache POI" detail="Read tables and worksheets" tone="target"/>
         </Stage>
         <FlowArrow label="Prepared input"/>
-        <Stage boundary="AI gateway" state={ran ? "validated" : "idle"}>
-          <Unit title="Prompt assembly" detail="Selected prompt, fields and allowed values"/>
+        <Stage boundary="Java 17 · AI gateway" state={ran ? "validated" : "idle"}>
+          <Unit title="Prompt assembly" detail="Format-specific rules and JSON schema"/>
           <Down/>
           <Unit title="Gemini" detail="Extract candidate fields"/>
         </Stage>
         <FlowArrow label="Candidate JSON"/>
-        <Stage boundary="Java → Salesforce" state={state}>
-          <Unit title="Validate fields" detail="Required fields and allowed values" tone="gate"/>
+        <Stage boundary="Java 8 → Salesforce" state={state}>
+          <Unit title="Validate fields" detail="Record structure and required fields" tone="gate"/>
           <div className="arch-split" aria-hidden="true"><span/><span/></div>
           <div className="arch-outcomes">
             <Unit title="Pass → CRM" detail="Create or update" tone={state === "validated" ? "pass-selected" : "pass"}/>
@@ -57,8 +57,8 @@ function EmailDiagram({ state }: { state: State }) {
         </Stage>
       </div>
       <div className="arch-control arch-eval arch-offline">
-        <div className="arch-control-header"><strong>Langfuse · offline evaluation</strong><span>How we chose the prompt</span></div>
-        <div className="arch-auth-flow"><span>Verified examples</span><b aria-hidden="true">→</b><span>Compare outputs and refine</span><b aria-hidden="true">→</b><span>Retest and select prompt</span></div>
+        <div className="arch-control-header"><strong>Langfuse · prompt evaluation</strong><span>Regression testing</span></div>
+        <div className="arch-auth-flow"><span>100+ emails and expected JSON</span><b aria-hidden="true">→</b><span>Compare outputs and refine</span><b aria-hidden="true">→</b><span>Retest prompt versions</span></div>
       </div>
     </>
   );
@@ -134,7 +134,7 @@ export function SystemDiagram({ kind, active = -1, variant = "overview" }: { kin
   const state: State = active >= 2 ? "validated" : active === 1 ? "review" : "idle";
   return (
     <figure className={"system-blueprint blueprint-" + variant + " blueprint-" + kind} aria-label={descriptions[kind]}>
-      <figcaption className="arch-caption"><span>{kind === "email" ? "Email · extraction · validation · CRM" : kind === "mcp" ? "MCP tools · CRM authorization" : "Document rendering · integration paths"}</span><span>Conceptual</span></figcaption>
+      <figcaption className="arch-caption"><span>{kind === "email" ? "Salesforce integration and AI microservice" : kind === "mcp" ? "MCP tools · CRM authorization" : "Document rendering · integration paths"}</span><span>Conceptual</span></figcaption>
       {kind === "email" ? <EmailDiagram state={state}/> : kind === "mcp" ? <McpDiagram/> : <DocumentDiagram/>}
     </figure>
   );
