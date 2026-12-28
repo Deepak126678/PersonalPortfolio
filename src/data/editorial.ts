@@ -260,24 +260,86 @@ export const caseStudies: CaseStudy[] = [
   {
     slug: "enterprise-mcp",
     kind: "mcp",
-    category: "Systems integration",
-    title: "Connecting enterprise systems to AI through MCP",
-    summary: "A tool-oriented integration with Salesforce data, metadata and OAuth 2.0 authorization.",
-    problem: "AI applications need a consistent interface for interacting with enterprise CRM data and operations. The integration must account for authorization and the different operations the underlying platform supports.",
-    contribution: "I contributed to a custom Salesforce MCP server exposing SOQL queries, object metadata, record creation and updates. I developed a reusable Connected App package using an OAuth 2.0 authorization flow, allowing organizations to authorize the integration.",
+    category: "Context engineering",
+    title: "Making Salesforce AI agents understand business context",
+    summary: "When a team says “booking” and Salesforce says “Opportunity”, how does an AI agent know what to query? I worked on Salesforce SSO and a custom MCP connector that gives the agent the team’s vocabulary.",
+    problem: "Imagine a venue team asking for confirmed bookings happening next month. One date records when a customer confirmed the booking. Another records when the event takes place. Both fields accept the same date filter. Salesforce can return a perfectly valid result for the wrong question, and an empty list can look convincing enough to go unchallenged.",
+    contribution: "I contributed to two parts of the Salesforce Model Context Protocol (MCP) connector. I worked on single sign-on (SSO) and the authorization flow that connects a user to the right Salesforce organization. I also worked on how the connector supplies profile vocabulary, object descriptions and field definitions to the agent.",
     architecture: [
-      { title: "AI client", detail: "A client discovers available MCP tools and requests an operation." },
-      { title: "MCP tools", detail: "Tool calls expose supported record and metadata operations." },
-      { title: "Authorization", detail: "The reusable Connected App uses OAuth 2.0 to authorize access to a Salesforce organization." },
-      { title: "Salesforce API", detail: "SOQL queries, metadata, create and update requests are handled through Salesforce operations." },
+      { title: "Identify the caller", detail: "The MCP server resolves the Salesforce user, organization and profile for the session. The organization determines which context source the server can use." },
+      { title: "Give the agent a vocabulary", detail: "For the configured demo organization, the user context tool returns profile-specific terminology. The object discovery tool pairs API names with business descriptions. Other organizations use live Salesforce metadata." },
+      { title: "Inspect fields on demand", detail: "Once the agent selects an object, it can request that object’s fields. The connector checks access and returns field names, types and descriptions. It can fall back to Salesforce Describe when local definitions are unavailable." },
+      { title: "Run the query and return the records", detail: "The agent composes a Salesforce Object Query Language (SOQL) query. The query tool checks applicable restrictions and executes it through the user’s authorized Salesforce connection. The agent uses the returned records to answer the question." },
     ],
+    deepDive: {
+      sections: [
+        {
+          id: "hosted-mcp", title: "Why a custom connector?",
+          paragraphs: [
+            "Salesforce’s hosted MCP server already gives agents a way to discover relevant skills. Its Context Cards assemble metadata about objects, fields, picklists, validation rules and automation. That is a useful starting point when the configuration captures how people work.",
+            "The gap appears when a convention lives in a team’s vocabulary. An administrator may know that the events team calls an Opportunity a booking, yet neither the object label nor its description says so. The custom connector gives us a place to record that convention for a particular profile and return it during discovery.",
+            "If Salesforce already describes the convention clearly, duplicating it creates another definition to maintain. I would reserve the extra configuration for meanings the agent cannot reliably recover from the available metadata.",
+          ],
+        },
+        {
+          id: "sso", title: "Salesforce sign-in",
+          paragraphs: [
+            "Two people can sign in successfully and still need different business context. The first design decision was to establish which organization the user had authorized before looking up a vocabulary.",
+          ],
+          points: [
+            { title: "Organization setup", detail: "An administrator installs the packaged Salesforce External Client App for the organization. Individual users can then sign in with Salesforce and authorize access without creating an app for each user." },
+            { title: "OAuth and PKCE", detail: "The sign-in flow sends a challenge with the authorization request. The server supplies the matching verifier when it exchanges the returned code. The connection flow also checks for a different organization so a user can reconnect with the intended account." },
+            { title: "Concurrent refreshes", detail: "Several tool calls can discover an expired token at once. A PostgreSQL advisory lock coordinates token refresh for the connection so concurrent requests do not race to rotate the same refresh token." },
+          ],
+        },
+        {
+          id: "context-engineering", title: "Context engineering",
+          paragraphs: [
+            "I wanted the agent to be able to answer three questions in order. What does this user mean? Which object represents it? Which field answers the question? The connector exposes that information through separate tools so the agent can inspect one object at a time.",
+            "The demo catalog contains 28 object definition files and 233 field entries, each with a description. Those counts describe the available configuration. A field lookup returns the permitted entries for the requested object.",
+          ],
+          points: [
+            { title: "Profile vocabulary", detail: "In the fictional venue example, the term “booking” points the events team to Opportunity. A different team can use a different vocabulary for the same underlying object." },
+            { title: "Object discovery", detail: "The catalog explains what each object represents in the workflow. That gives the agent evidence for selecting Opportunity before it tries to query an invented Booking__c object." },
+            { title: "Field selection", detail: "CloseDate and Event_Date__c are both dates. Explaining what happens on each date lets the agent distinguish bookings confirmed next month from events taking place next month." },
+          ],
+        },
+        {
+          id: "governance", title: "Access and fallback",
+          paragraphs: [
+            "A vocabulary entry can help the agent find an object. It cannot grant permission to read it. The connector applies the configured object restrictions and filters field discovery for the profile. Salesforce enforces the signed-in user’s access when the request runs.",
+            "A missing definition and a profile with no readable fields require different behavior. A missing definition can trigger a live metadata lookup. An explicit empty set of readable fields stays empty. Otherwise a fallback intended to improve availability could undo the filtering decision.",
+            "The checked-in vocabulary belongs to one demo organization. Other organizations use live discovery so the agent cannot silently inherit another organization’s interpretation of a field.",
+          ],
+        },
+        {
+          id: "tokens", title: "Where tokens go",
+          paragraphs: [
+            "A useful description costs input tokens every time it enters the model’s context. It can earn that cost back if it avoids a broad metadata lookup, a failed query or a second attempt. A straightforward question about a well-named field may see little benefit.",
+            "The connector can return a curated field list, project only the requested columns and use aggregate queries for totals. For a question about how many events are scheduled, a count from Salesforce can replace a list of individual bookings in the model’s context.",
+            "A local schema lookup can also avoid a Salesforce API call. That alone says nothing about model cost. If the same text reaches the model, moving the lookup into the connector does not shorten that text.",
+          ],
+        },
+      ],
+      lessons: [
+        { title: "Test the question that still runs", detail: "Use two records whose confirmation and event dates fall in different months. A test that checks only whether SOQL executes will miss the most interesting failure." },
+        { title: "Treat vocabulary as maintained data", detail: "Review descriptions with the people who use the terms when a process changes. An outdated description can confidently steer the agent toward the wrong field." },
+        { title: "Ask when the distinction matters", detail: "If someone asks for “next month’s bookings” and both dates are plausible, the agent should ask which date they mean before reporting a total." },
+      ],
+      references: [
+        { title: "Salesforce hosted MCP server and Context Cards", url: "https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/salesforce-mcp.html" },
+        { title: "RFC 7636 · Proof Key for Code Exchange", url: "https://www.rfc-editor.org/rfc/rfc7636" },
+        { title: "KaggleDBQA · Database documentation and text-to-SQL accuracy", url: "https://aclanthology.org/2021.acl-long.176/" },
+        { title: "Spider 2.0 · Enterprise text-to-SQL workflows", url: "https://arxiv.org/abs/2411.07763" },
+      ],
+    },
     decisions: [
-      { title: "Explicit tools over arbitrary access", detail: "Describe supported operations through a consistent protocol rather than coupling an AI client directly to every CRM API." },
-      { title: "Organization-specific authorization", detail: "A Connected App flow separates authorization from the caller's tool request." },
-      { title: "Separate reads from writes", detail: "Metadata and queries have different consequences from record creation and updates. A responsible integration should make that boundary clear." },
+      { title: "Separate discovery from execution", detail: "The agent can inspect the meaning of a field before requesting records. This adds a tool round trip when the schema is unfamiliar, but also makes it easier to trace a wrong answer back to the field the agent chose." },
+      { title: "Evaluate the vocabulary separately", detail: "KaggleDBQA found that database documentation improved accuracy in its text-to-SQL evaluation. Spider 2.0 studies enterprise workflows that require interpreting schemas and documentation. Both motivate testing business context here. Neither measures this connector or its SOQL accuracy." },
+      { title: "Compare three configurations", detail: "I would run the same questions against the custom connector with curated context enabled and disabled, then against Salesforce’s hosted MCP with its metadata grounding. The first comparison isolates the effect of the vocabulary and descriptions. The third provides a product baseline." },
     ],
-    validation: "The public diagram is conceptual and deliberately omits client configurations, credentials and proprietary implementation details. The lab uses mock CRM records and performs no external writes.",
-    stack: ["Model Context Protocol", "OAuth 2.0", "Salesforce", "SOQL", "REST APIs"],
+    validation: "This is a proposed benchmark. There is no matched hosted-MCP result to support a percentage saving. I would hold the model version, data snapshot, permissions and cache conditions constant, then repeat both straightforward and ambiguous questions. For each run I would compare the selected fields and returned record IDs with reviewed answers, count tool calls and retries, and record latency, cached and uncached input tokens and output tokens. Total spend divided by correct answers would capture the cost of failed attempts too.",
+    stack: ["Salesforce", "MCP", "OAuth 2.0", "PKCE", "Python", "SOQL", "PostgreSQL"],
   },
   {
     slug: "document-generation",
