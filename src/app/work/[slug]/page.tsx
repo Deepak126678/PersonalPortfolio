@@ -40,10 +40,10 @@ export default async function CaseStudyPage({ params }: Props) {
       )}
       <div className="article-body">
         <ArticleContents stack={study.stack} sections={[
-          ...(study.kind === "email" ? [{ id: "architecture", title: "System architecture" }] : []),
+          ...(study.kind !== "document" ? [{ id: study.kind === "mcp" ? "trace" : "architecture", title: "System architecture" }] : []),
           { id: "problem", title: "The problem" },
           { id: "contribution", title: "My contribution" },
-          ...(study.kind !== "email" ? [{ id: "architecture", title: "Architecture" }] : []),
+          ...(study.kind !== "email" ? [{ id: "architecture", title: study.kind === "mcp" ? "Connect Claude" : "Architecture" }] : []),
           ...(deepDive?.sections.map(({ id, title }) => ({ id, title })) ?? []),
           ...(deepDive?.example ? [{ id: "example", title: "Worked example" }] : []),
           { id: "decisions", title: "Engineering decisions" },
@@ -54,7 +54,7 @@ export default async function CaseStudyPage({ params }: Props) {
         <div className="article-content">
           <section id="problem"><h2>The problem</h2><p>{study.problem}</p></section>
           <section id="contribution"><h2>My contribution</h2><p>{study.contribution}</p></section>
-          {study.kind !== "email" && <section id="architecture"><h2>How the system works</h2><ol className="architecture-list">{study.architecture.map((step) => <li key={step.title}><h3>{step.title}</h3><p>{step.detail}</p></li>)}</ol></section>}
+          {study.kind !== "email" && <section id="architecture"><h2>{study.kind === "mcp" ? "Connecting Claude to an org" : "How the system works"}</h2><ol className="architecture-list">{study.architecture.map((step) => <li key={step.title}><h3>{step.title}</h3><p>{step.detail}</p></li>)}</ol></section>}
           {deepDive?.sections.map((section) => (
             <section id={section.id} key={section.id} className="deep-dive-section">
               <h2>{section.title}</h2>
