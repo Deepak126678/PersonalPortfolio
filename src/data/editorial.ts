@@ -56,7 +56,7 @@ export const caseStudies: CaseStudy[] = [
     title: "Automating Salesforce shift creation from emails and attachments with Gemini",
     summary: "We connected a Java 8 application to a separate Java 17 AI service so it could read shift requests without a full migration. To choose the production prompts, we compared Gemini’s output against expected JSON for more than 100 emails in Langfuse.",
     problem: "A coordinator had to read each request, open the attachments, match dates and times to the right account, then search Salesforce and enter each shift or update an existing one. A two-line email could refer to an entire workbook. When a sender revised just one shift, the coordinator had to identify exactly what changed and keep the rest intact.",
-    contribution: "Our team translated requirements from client discussions into a JSON schema for shift requests. My work spanned document parsing, dynamic prompt assembly, Langfuse experiments and the Java integration that validates extracted records and writes them to Salesforce.",
+    contribution: "I worked directly with the client to define the business requirements and designed the JSON schema with my team. I built components for document parsing, dynamic prompt assembly and Salesforce integration. I also ran Langfuse experiments to find extraction errors and refine the prompts we deployed.",
     architecture: [
       { title: "Retrieve the request", detail: "Salesforce stores the inbound message and passes its ID to the integration service. The service fetches the email and attachments, keeping large files out of the initial handoff." },
       { title: "Prepare the source material", detail: "The Java 8 integration reads the documents, gathers the relevant Salesforce options and sends the prepared request to the AI gateway." },
@@ -102,9 +102,9 @@ export const caseStudies: CaseStudy[] = [
             "For the two-venue example, a response with the assignments reversed would satisfy the schema. Comparing it with the reference answer exposes the error. That distinction guided how we evaluated each prompt revision.",
           ],
           points: [
-            { title: "Establish a baseline", detail: "We ran the initial prompt against the dataset in Langfuse. We compared each generated response with its expected JSON and used an LLM judge to help assess discrepancies." },
+            { title: "Establish a baseline", detail: "I ran the initial prompt against the reference dataset in Langfuse. An LLM judge compared the extracted JSON for each email with its expected JSON. This gave us a baseline for evaluating subsequent prompt versions." },
             { title: "Diagnose failures", detail: "I traced mismatches back to the source email or attachment. For a misplaced shift, the questions were whether the source conversion preserved the heading, whether the instructions explained its scope and whether the schema could represent the relationship." },
-            { title: "Check for regressions", detail: "We changed the relevant prompt component and reran the dataset, including cases the previous version handled correctly. A change that helped a spreadsheet layout could introduce mistakes elsewhere." },
+            { title: "Check for regressions", detail: "After each prompt change, I reran the full dataset with the same evaluation criteria, including cases the previous version handled correctly. A change that helped a spreadsheet layout could introduce mistakes elsewhere." },
             { title: "Select the production prompts", detail: "We used the comparisons to choose the instructions deployed in the AI gateway. Langfuse supported development and evaluation. The application assembles the selected components when a new request arrives." },
           ],
         },
