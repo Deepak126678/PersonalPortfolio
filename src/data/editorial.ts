@@ -53,8 +53,8 @@ export const caseStudies: CaseStudy[] = [
     slug: "email-intelligence",
     kind: "email",
     category: "Healthcare automation",
-    title: "One email, two shifts",
-    summary: "How we used Gemini to turn hospital shift schedules into Salesforce vacancy drafts, for agency review.",
+    title: "Automating locum vacancy creation in Salesforce",
+    summary: "I helped build a Java workflow that uses Gemini to turn hospital emails and attached schedules into Salesforce vacancies. Recruiters review the linked shifts before publishing each job.",
     problem: "Before automation, an agency employee opened each hospital email, read the attached schedule and searched Salesforce for an existing vacancy. They copied the specialty, dates and times into the right job, added the shifts and published the vacancy so clinicians could apply. A revised schedule meant comparing the new request with what was already in Salesforce. A single change could be easy to miss in a workbook full of unchanged rows.",
     contribution: "I worked directly with the client to map that process and designed the JSON schema with my team. I built components for document parsing, prompt assembly and Salesforce integration, and ran Langfuse experiments to refine the extraction prompts. We deployed the existing Java 8 integration and the new Java 17 AI gateway on two separate Amazon EC2 instances.",
     architecture: [
@@ -69,7 +69,7 @@ export const caseStudies: CaseStudy[] = [
       sections: [
         {
           id: "requirements",
-          title: "One vacancy, two shifts",
+          title: "How a vacancy relates to its shifts",
           paragraphs: [
             "The first design question was what counted as one job. If the hospital needs the same role on two dates, creating a vacancy for every spreadsheet row could turn one request into two job listings. Putting both dates in a free-text description would make the shifts harder to update individually.",
             "We agreed on the distinction between vacancy details and individual shifts with the client. My team and I captured it in a JSON schema before tuning the prompts. In this example, the specialty belongs to the vacancy. Each date and time belongs to a separate shift linked to it.",

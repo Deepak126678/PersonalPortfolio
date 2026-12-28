@@ -1,3 +1,4 @@
+import { ArticleContents } from "@/components/ArticleContents";
 import { LocumArchitecture } from "@/components/LocumArchitecture";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -37,18 +38,18 @@ export default async function CaseStudyPage({ params }: Props) {
         </div>
       )}
       <div className="article-body">
-        <aside className="article-aside">
-          <p className="micro">Technology</p>
-          <ul>{study.stack.map((tech) => <li key={tech}>{tech}</li>)}</ul>
-          <nav aria-label="Case study contents">
-            <a href="#problem">Problem</a><a href="#contribution">My contribution</a><a href="#architecture">{study.kind === "email" ? "Run the workflow" : "Architecture"}</a>
-            {deepDive?.sections.map((section) => <a key={section.id} href={"#" + section.id}>{section.title}</a>)}
-            {deepDive?.example && <a href="#example">Worked example</a>}
-            <a href="#decisions">Decisions</a><a href="#validation">Validation</a>
-            {deepDive && <a href="#lessons">Takeaways</a>}
-            {deepDive?.references?.length ? <a href="#references">Technical references</a> : null}
-          </nav>
-        </aside>
+        <ArticleContents stack={study.stack} sections={[
+          ...(study.kind === "email" ? [{ id: "architecture", title: "System architecture" }] : []),
+          { id: "problem", title: "The problem" },
+          { id: "contribution", title: "My contribution" },
+          ...(study.kind !== "email" ? [{ id: "architecture", title: "Architecture" }] : []),
+          ...(deepDive?.sections.map(({ id, title }) => ({ id, title })) ?? []),
+          ...(deepDive?.example ? [{ id: "example", title: "Worked example" }] : []),
+          { id: "decisions", title: "Engineering decisions" },
+          { id: "validation", title: "Validation and scope" },
+          ...(deepDive ? [{ id: "lessons", title: "Takeaways" }] : []),
+          ...(deepDive?.references?.length ? [{ id: "references", title: "Technical references" }] : []),
+        ]}/>
         <div className="article-content">
           <section id="problem"><h2>The problem</h2><p>{study.problem}</p></section>
           <section id="contribution"><h2>My contribution</h2><p>{study.contribution}</p></section>

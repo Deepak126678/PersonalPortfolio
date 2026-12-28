@@ -1,0 +1,14 @@
+.sidebar { position: sticky; top: 22px; display: flex; flex-direction: column; max-height: calc(100dvh - 44px); min-width: 0; color: var(--muted); }
+.title { font: 600 .72rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: .11em; color: var(--accent); margin-bottom: 12px; }
+.sidebar nav { position: relative; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.sidebar a { display: block; text-decoration: none; padding: 7px 12px; border-left: 2px solid var(--line); font: .9rem/1.35 var(--sans); }
+.sidebar a:hover { color: var(--ink); background: #eee8df; }
+.sidebar a[aria-current] { background: #ebdfd2; color: #8c3518; border-color: var(--accent); font-weight: 700; }
+.tech { padding-top: 18px; margin-top: 18px; border-top: 1px solid var(--line); font: .8rem/1.65 var(--mono); }
+.sidebar select { display: none; }
+@media (max-width:850px) {
+  .sidebar { top: 0; z-index: 8; padding: 8px 0; background: var(--paper); border-bottom: 1px solid var(--line); }
+  .sidebar nav, .tech, .title { display: none; }
+  .sidebar select { display: block; width: 100%; padding: 10px; background: #ece3d5; color: #843015; border-left: 3px solid var(--accent); font-weight: 600; }
+  .sidebar + div section[id] { scroll-margin-top: 78px; }
+}

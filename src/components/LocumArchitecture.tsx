@@ -1,20 +1,59 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Cloud, FileSpreadsheet, Mail, Pause, Play, RotateCcw, ScanLine, ShieldCheck, UserRoundCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, AlertTriangle, Braces, Cloud, Cpu, FlaskConical, Server, Sparkles, Zap, FileSpreadsheet, Mail, Pause, Play, RotateCcw, ScanLine, ShieldCheck, UserRoundCheck } from "lucide-react";
 import type { CaseStudy } from "@/data/editorial";
 import s from "./LocumArchitecture.module.css";
 
 const STEP_MS = 1500;
 
 const nodes = [
-  { label: "Email", host: "Salesforce", icon: Mail },
-  { label: "Prepare", host: "EC2 · 1", icon: FileSpreadsheet },
-  { label: "Extract", host: "EC2 · 2", icon: ScanLine },
-  { label: "Validate", host: "EC2 · 1", icon: ShieldCheck },
-  { label: "Draft", host: "Salesforce", icon: Cloud },
-  { label: "Review", host: "Agency", icon: UserRoundCheck },
+  { label: "Hospital email", host: "Salesforce", detail: "Message ID + attachments", icon: Mail },
+  { label: "Document intake", host: "EC2 1 · Java 8", detail: "Apache POI · PDF pass-through", icon: FileSpreadsheet },
+  { label: "Prompt assembly", host: "EC2 2 · Java 17", detail: "Instructions + JSON schema", icon: ScanLine },
+  { label: "Record validation", host: "EC2 1 · Java 8", detail: "Fields · dates · record matching", icon: ShieldCheck },
+  { label: "Vacancy draft", host: "Salesforce", detail: "Insert or update linked shifts", icon: Cloud },
+  { label: "Agency review", host: "Human decision", detail: "Check details before publishing", icon: UserRoundCheck },
 ];
+
+function ArchitectureMap({ index, last, retry, move }: { index: number; last: number; retry: boolean; move: (index: number) => void }) {
+  const failed = last === 3 && index === 3;
+  const link = (name: string, label: string, lit: boolean) => (
+    <div className={s.wire} data-name={name} data-lit={lit} aria-hidden="true"><span>{label}</span><i/></div>
+  );
+  return (
+    <div className={s.map} role="group" aria-label="System architecture. Select a numbered step to inspect it.">
+      <div className={s.lane}><Cloud/>Salesforce CRM</div>
+      <div className={s.lane}><Server/>EC2 instance 1<em>Java 8</em></div>
+      <div className={s.lane}><Server/>EC2 instance 2<em>Java 17</em></div>
+      <div className={s.lane}><Cpu/>Gemini API</div>
+      {nodes.map(({ label, host, detail, icon: Icon }, n) => (
+        <button key={label} className={s.node} data-step={n} disabled={n > last}
+          aria-current={index === n ? "step" : undefined} aria-label={label}
+          onClick={() => move(n)}>
+          <span><Icon/><b>0{n + 1}</b></span>
+          <strong>{label}</strong><small>{detail}</small><em>{host}</em>
+        </button>
+      ))}
+      {link("id", "ID", index >= 1)}
+      {link("post", "HTTP", index >= 2)}
+      {link("call", "API", index >= 2)}
+      {link("reply", "Result", index >= 2)}
+      {link("json", "JSON", index >= 3)}
+      {link("save", "Save", index >= 4)}
+      {link("review", "Draft", index >= 5)}
+      {link("stop", "Invalid", failed)}
+      <div className={s.models} data-lit={index === 2} data-retry={retry && index >= 2}>
+        <div><Sparkles/><span><small>Primary model</small>3.1 Pro Preview</span></div>
+        <div className={s.retry}>{retry && index >= 2 ? "↓ Pro timed out" : "↓ On call failure"}</div>
+        <div><Zap/><span><small>Retry once</small>3.1 Flash-Lite Preview</span></div>
+      </div>
+      <div className={s.mapping} data-lit={index === 2}><Braces/><strong>Response mapping</strong><small>Parse JSON · reject null</small></div>
+      <div className={s.stop} data-failed={failed}><AlertTriangle/><span><strong>{failed ? "Missing date" : "Stop before save"}</strong><small>Flag email for correction</small></span></div>
+      <a href="#eval-testing" className={s.eval}><FlaskConical/><span><strong>Langfuse · prompt evaluation ↗</strong><small>100+ reference cases → LLM judge → retest templates</small></span></a>
+    </div>
+  );
+}
 
 function Evidence({ index, missing }: { index: number; missing: boolean }) {
   const day = missing ? "Missing date" : "13 Jan 2027";
@@ -53,12 +92,21 @@ function Evidence({ index, missing }: { index: number; missing: boolean }) {
 
 export function LocumArchitecture({ steps }: { steps: CaseStudy["architecture"] }) {
   const [index, setIndex] = useState(0);
-  const [missing, setMissing] = useState(false);
+  const [scenario, setScenario] = useState("Full schedule");
+  const missing = scenario === "Missing date";
+  const retry = scenario === "Model timeout";
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const last = missing ? 3 : nodes.length - 1;
   const ended = index === last;
   const blocked = missing && index === 3;
+  const detail = blocked ? {
+    title: "One blank cell stops the draft",
+    detail: "Java flags the missing date before saving either shift. The complete row waits too, so the agency can correct the request as a whole.",
+  } : retry && index === 2 ? {
+    title: "The primary model times out",
+    detail: "The Java 17 gateway retries the same input once with Gemini 3.1 Flash-Lite. In this simulation the retry succeeds. The response still goes through the same checks on EC2 instance 1.",
+  } : steps[index];
   const move = (next: number) => { setPlaying(false); setIndex(next); };
 
   useEffect(() => {
@@ -73,31 +121,14 @@ export function LocumArchitecture({ steps }: { steps: CaseStudy["architecture"] 
   return (
     <section id="architecture" aria-label="Interactive vacancy workflow" className={s.flow}>
       <div className={s.top}>
-        <span>Workflow simulation</span>
-        <div className={s.scenarios} role="group" aria-label="Example request">
-          {["Full schedule", "Missing date"].map((label, n) => (
-            <button key={label} aria-pressed={missing === Boolean(n)} onClick={() => { setMissing(Boolean(n)); move(0); }}>{label}</button>
+        <span>System architecture</span>
+        <div className={s.scenarios} role="group" aria-label="Workflow scenario">
+          {["Full schedule", "Missing date", "Model timeout"].map((label) => (
+            <button key={label} aria-pressed={scenario === label} onClick={() => { setScenario(label); move(0); }}>{label}</button>
           ))}
         </div>
       </div>
-      <ol className={s.rail} aria-label="Workflow steps">
-        {nodes.map(({label, host, icon: Icon}, n) => (
-          <li key={label} data-done={index > n}>
-            <button disabled={n > last} aria-current={index === n ? "step" : undefined} onClick={() => move(n)}>
-              <span>{n < index ? <Check/> : <Icon/>}</span>
-              <strong>{label}</strong><small>{host}</small>
-            </button>
-          </li>
-        ))}
-      </ol>
-      <div className={s.stage} aria-live="polite" aria-atomic="true">
-        <div className={s.explain}>
-          <small>Step {index + 1} of {last + 1} · {nodes[index].host}</small>
-          <h2>{blocked ? "One blank cell stops the draft" : steps[index].title}</h2>
-          <p>{blocked ? "Java flags the missing date before saving either shift. The complete row waits too, so the agency can correct the request as a whole." : steps[index].detail}</p>
-        </div>
-        <div className={s.sample} key={index}><Evidence index={index} missing={missing}/></div>
-      </div>
+      <ArchitectureMap index={index} last={last} retry={retry} move={move}/>
       <div className={s.controls}>
         <button className={s.play} onClick={() => { if (ended) setIndex(0); setPlaying(!playing); }}>
           {playing ? <Pause/> : ended ? <RotateCcw/> : <Play/>}
@@ -108,9 +139,17 @@ export function LocumArchitecture({ steps }: { steps: CaseStudy["architecture"] 
           <option value={1}>1×</option>
           <option value={2}>2×</option>
         </select>
-        <span>Fictional data · No live writes</span>
+        <span>Select a step to inspect · Simulated data</span>
         <button aria-label="Previous step" disabled={!index} onClick={() => move(index - 1)}><ArrowLeft/></button>
         <button aria-label="Next step" disabled={ended} onClick={() => move(index + 1)}><ArrowRight/></button>
+      </div>
+      <div className={s.stage} aria-live="polite" aria-atomic="true">
+        <div className={s.explain}>
+          <small>Step {index + 1} of {last + 1} · {nodes[index].host}</small>
+          <h2>{detail.title}</h2>
+          <p>{detail.detail}</p>
+        </div>
+        <div className={s.sample} key={index}><Evidence index={index} missing={missing}/></div>
       </div>
     </section>
   );
